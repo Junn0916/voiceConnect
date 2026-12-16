@@ -1,0 +1,302 @@
+/* Keep search centered under Live even when the waiting card is visible. */
+#sonora-paper .liveSearch {
+  --search-max: min(416px, 100cqw - 36px);
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  translate: -50% 0;
+  z-index: 10;
+  width: min(292px, 100cqw - 52px);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  transition: width 0.32s cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+#sonora-paper .liveSearch:focus-within,
+#sonora-paper .searching .liveSearch {
+  width: var(--search-max);
+}
+#sonora-paper .searchBar {
+  display: flex;
+  align-items: center;
+  padding: 0 6px 0 14px;
+  gap: 9px;
+  height: 38px;
+  border-radius: 24px;
+  border: 1px solid #e6e9ee;
+  background: #f8f9fb;
+  color: #78818d;
+  transition:
+    background 0.22s,
+    border-color 0.22s,
+    box-shadow 0.24s;
+}
+#sonora-paper .searchBar:hover {
+  border-color: #d6dce3;
+}
+#sonora-paper .searchBar:focus-within {
+  background: #fff;
+  border-color: #b8cce5;
+  color: #405a7c;
+  box-shadow:
+    0 0 0 3px #3374c20b,
+    0 3px 10px #14284307;
+}
+#sonora-paper .searchBar > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+#sonora-paper .searchInput {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  min-width: 0;
+  flex: 1;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  height: 100%;
+  font: 425 13.5px/1.3 var(--type);
+  color: #1c222b;
+  letter-spacing: -0.01em;
+  outline: none;
+  -webkit-user-select: text;
+  user-select: text;
+  touch-action: manipulation;
+}
+#sonora-paper .searchInput::placeholder {
+  color: #757e8b;
+  opacity: 1;
+}
+#sonora-paper .searchInput::-webkit-search-cancel-button,
+#sonora-paper .searchInput::-webkit-search-decoration {
+  display: none;
+  -webkit-appearance: none;
+}
+#sonora-paper .clearSearch {
+  border-radius: 50%;
+  background: #eef1f5;
+  color: #596474;
+  width: 25px;
+  height: 25px;
+  flex: none;
+  position: relative;
+}
+#sonora-paper .clearSearch::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+#sonora-paper .clearSearch svg {
+  width: 14px;
+  height: 14px;
+}
+#sonora-paper .clearSearch:hover {
+  background: #e3e8ee;
+  color: #242c37;
+}
+#sonora-paper .resultCount {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+#sonora-paper .searchResults {
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 5px;
+  scrollbar-width: thin;
+  scrollbar-color: #d8dee6 transparent;
+  max-height: clamp(130px, 34svh, 336px);
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  background: #fffffffb;
+  border: 1px solid #e4e8ee;
+  border-radius: 20px;
+  box-shadow:
+    0 6px 30px #152e560a,
+    0 2px 5px #15356006;
+}
+#sonora-paper .resultItem {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  padding: 11px 12px;
+  text-align: left;
+  white-space: normal;
+  min-height: 61px;
+  border-radius: 15px;
+}
+#sonora-paper .resultItem:hover,
+#sonora-paper .resultItem:focus-visible {
+  background: #f4f7fb;
+  outline-offset: -2px;
+}
+#sonora-paper .resultItem:active {
+  background: #eaf1fc;
+}
+#sonora-paper .resultSymbol {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  color: #4a596e;
+  border-radius: 12px;
+  background: #f3f5f8;
+  flex: none;
+}
+#sonora-paper .resultSymbol svg {
+  width: 18px;
+  height: 18px;
+}
+#sonora-paper .resultCopy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+#sonora-paper .resultName {
+  font: 520 14px/1.34 var(--type);
+  letter-spacing: -0.02em;
+}
+#sonora-paper .resultHint {
+  color: #727c8a;
+  font: 420 12px/1.33 var(--type);
+}
+#sonora-paper .resultItem > svg {
+  width: 14px;
+  height: 14px;
+  color: #8e9aaa;
+  flex: none;
+}
+#sonora-paper .resultWave {
+  flex: none;
+  width: 49px;
+  height: 14px;
+  opacity: 0.76;
+}
+#sonora-paper .resultItem:hover .resultWave {
+  opacity: 1;
+}
+#sonora-paper .resultItem .availableNow {
+  flex: none;
+  font-size: 12px;
+}
+#sonora-paper .emptySearch {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  color: #636e7d;
+  font: 440 13px/1.42 var(--type);
+  text-align: center;
+  min-height: 74px;
+  padding: 14px 9px;
+}
+#sonora-paper .makeFromSearch {
+  background: #f0f3f7;
+  color: #1c2633;
+  border-radius: 99px;
+  padding: 8px 13px;
+  gap: 4px;
+}
+#sonora-paper .makeFromSearch svg {
+  width: 15px;
+  height: 15px;
+}
+#sonora-paper .makeFromSearch:hover {
+  background: #e5edf7;
+}
+#sonora-paper .liveCloud:not(.departing) {
+  transition:
+    opacity 0.23s,
+    visibility 0s;
+}
+#sonora-paper .searching .liveCloud {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition-delay: 0s, 0.2s;
+}
+@container (max-width:550px) {
+  #sonora-paper .liveSearch {
+    top: 5px;
+    width: min(272px, 100cqw - 60px);
+  }
+  #sonora-paper .liveSearch:focus-within,
+  #sonora-paper .searching .liveSearch {
+    width: var(--search-max);
+  }
+  #sonora-paper .searchBar {
+    height: 39px;
+  }
+  #sonora-paper .resultItem {
+    gap: 9px;
+    padding: 10px 9px;
+  }
+  #sonora-paper .resultWave {
+    width: 38px;
+  }
+}
+@media (pointer: coarse) {
+  #sonora-paper .searchInput {
+    font-size: 16px;
+  }
+  #sonora-paper .searchBar {
+    height: 42px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #sonora-paper .liveSearch,
+  #sonora-paper .liveCloud:not(.departing) {
+    transition: none;
+  }
+}
+
+/* The forum keeps its section and search field fixed above the results. */
+#sonora-paper .topicSearch {
+  position: absolute;
+  z-index: 1;
+  top: 55px;
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#sonora-paper .topicSearch .searchResults {
+  width: 100%;
+  max-height: var(--results-height, 410px);
+}
+#sonora-paper .topicSearch .resultHint {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+#sonora-paper .world.findingTopics .deck {
+  visibility: hidden;
+  pointer-events: none;
+}
+#sonora-paper .world[data-view="list"] {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 15px);
+}
+@container (max-width:760px) {
+  #sonora-paper .topicSearch .resultItem {
+    gap: 9px;
+    padding: 10px 9px;
+  }
+  #sonora-paper .topicSearch .resultWave {
+    width: 35px;
+  }
+  #sonora-paper .topicSearch .resultSymbol {
+    height: 30px;
+    width: 30px;
+    border-radius: 10px;
+  }
+}

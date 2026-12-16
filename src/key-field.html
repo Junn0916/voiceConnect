@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src https://api.openai.com/v1/realtime/translations/client_secrets; script-src 'nonce-__NONCE__'; style-src 'nonce-__NONCE__'">
+  <style nonce="__NONCE__">
+    * {box-sizing:border-box}
+    body {margin:0;padding:2px;background:white}
+    input {width:100%;height:42px;padding:0 13px;border:1px solid #d9dee6;border-radius:12px;color:#222831;background:white;font:16px system-ui,sans-serif;letter-spacing:.09em}
+    input:focus {outline:2px solid #88ace478;outline-offset:-1px}
+    input::placeholder {font-size:13px;color:#7d8695;letter-spacing:0}
+    input:disabled {background:#f4f6fa}
+  </style>
+</head>
+<body>
+  <input type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+         maxlength="2050" data-1p-ignore="true" data-lpignore="true" disabled>
+  <script nonce="__NONCE__">
+    // Opaque-origin frame. Never send the project key to the embedding document.
+    const field = document.querySelector("input");
+    const endpoint = "https://api.openai.com/v1/realtime/translations/client_secrets";
+    const validProject = value => /^sk-proj-[A-Za-z0-9_-]{24,512}$/.test(value);
+    const validGrant = value => /^ek_[A-Za-z0-9._-]{6,2045}$/.test(value);
+    let channel, pending, stale;
+    function clear() {
+      field.value = "";
+      clearTimeout(stale);
+    }
+    function dispose(){
+      clear();
+      field.disabled = true;
+      pending?.abort();
+      channel?.close();
+    }
+    window.addEventListener("pagehide",dispose);
+    window.addEventListener("message",function init(event) {
+      if(event.source !== parent || channel || !event.ports[0])return;
+      channel = event.ports[0];
+      const {label,language,minutes} = event.data;
+      if(minutes!==120 || !/^[a-z]{2}$/.test(language))return dispose();
+      field.placeholder = label;
+      field.setAttribute("aria-label",label);
+      field.disabled = false;
+      field.addEventListener("input",()=>{
+        clearTimeout(stale);
+        const value = field.value.trim();
+        channel.postMessage(!value ? "empty" : validProject(value)||validGrant(value) ? "ready" : "format");
+        stale = setTimeout(()=>{clear();channel.postMessage("empty")},120000);
+      });
+      channel.onmessage = async ({data})=>{
+        if(data==="dispose")return dispose();
+        if(data!=="authorize" || field.disabled || pending)return;
+        let key = field.value.trim();
+        clear();
+        field.disabled = true;
+        const until = Math.floor(Date.now()/1000) + minutes*60;
+        if(validGrant(key)){
+          channel.postMessage({value:key,expires:until});
+          key="";
+          return;
+        }
+        const controller = pending = new AbortController();
+        const timeout = setTimeout(()=>controller.abort(),12000);
+        try{
+          if(!validProject(key))throw Error();
+          const request=fetch(endpoint,{
+            method:"POST",cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer",redirect:"error",
+            signal:controller.signal,
+            headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},
+            body:JSON.stringify({expires_after:{anchor:"created_at",seconds:minutes*60},
+              session:{model:"gpt-realtime-translate",audio:{output:{language}}}})
+          });
+          key="";
+          const response=await request;
+          if(!response.ok)throw Error();
+          const result=await response.json();
+          if(!validGrant(result.value)||!Number.isSafeInteger(result.expires_at)||result.expires_at*1000<=Date.now())throw Error();
+          channel.postMessage({value:result.value,expires:Math.min(result.expires_at,until)});
+        }catch{
+          field.disabled=false;
+          channel.postMessage("failed");
+        }finally{
+          key="";
+          clearTimeout(timeout);
+          pending=null;
+        }
+      };
+    });
+  </script>
+</body>
+</html>

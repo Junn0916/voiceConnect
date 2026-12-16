@@ -1,0 +1,255 @@
+[
+  [
+    "Juegos",
+    "¿Hace falta mapa en un mundo abierto?",
+    "Quité el minimapa. Después de sesenta horas jugando, por fin levanté la vista para ver el camino.",
+    "¿No te pierdes en las misiones secundarias?",
+    "Sí. Por eso prefiero buenas señales a un mapa.",
+    "Antes te daban indicaciones. Ve al este, cruza el puente y nos vemos en el segundo árbol.",
+    "Yo dejaría el mapa y quitaría los marcadores."
+  ],
+  [
+    "Cine",
+    "¿Por qué se oyen tan bajos los diálogos?",
+    "En casa casi no oigo los diálogos y cuando empieza la acción tengo que bajar el volumen. ¿Os pasa?",
+    "Cambié el audio a estéreo y mejoró mucho.",
+    "No sabía que se podía.",
+    "Yo uso auriculares."
+  ],
+  [
+    "Tecno",
+    "¿La IA reemplazará al buscador?",
+    "Para investigar, ahora pregunto primero a la IA. ¿Todavía usáis buscadores?",
+    "Para cosas raras busco en foros.",
+    "Sí, hay que haberlo probado para saberlo."
+  ],
+  [
+    "Foto",
+    "Vendí mi teleobjetivo",
+    "Viajé con tres objetivos y casi todas las fotos las hice con el de treinta y cinco milímetros.",
+    "El tele va genial para la calle.",
+    "Echo de menos cómo comprime el fondo."
+  ],
+  [
+    "Ciudad",
+    "¿Metro toda la noche?",
+    "Tras los conciertos del fin de semana todos se meten en el último tren. ¿Probamos un metro nocturno?",
+    "¿Y un autobús nocturno que siga la línea?",
+    "Aquí hay uno cada media hora."
+  ],
+  [
+    "Música",
+    "¿Necesitan intro las canciones?",
+    "Probé una versión que empieza cantando y otra con diez segundos de intro. ¿Cuál preferís?",
+    "Me gustan las intros. Una nota de guitarra y reconozco la canción.",
+    "Sí, el principio puede ser lo más pegadizo."
+  ],
+  [
+    "Deporte",
+    "¿Por un centímetro?",
+    "¿Pitarías un fuera de juego de un centímetro?",
+    "Cede uno y discutirán el segundo.",
+    "Depende de la precisión de la tecnología."
+  ],
+  [
+    "Diseño",
+    "Vuelven los botones físicos",
+    "Compré un altavoz con una rueda. Qué gusto da ajustar el volumen así.",
+    "Sobre todo con las manos ocupadas.",
+    "Si lo encuentras al tacto, no tienes que mirar."
+  ],
+  [
+    "Juegos",
+    "¿Guardar en cualquier momento?",
+    "Tengo diez minutos para jugar y los paso buscando dónde guardar.",
+    "Cuando llegó mi parada seguía peleando con el jefe."
+  ],
+  [
+    "Juegos",
+    "¿Quién guía en cooperativo?",
+    "Ella mira el mapa y yo nos llevo a la cuneta.",
+    "Cambiamos de guía cada vez que nos perdemos."
+  ],
+  [
+    "Juegos",
+    "¿Juegas una segunda partida?",
+    "Esta vez elegiré los diálogos que me salté.",
+    "Lo intenté. Al final elegí lo mismo en las decisiones importantes."
+  ],
+  [
+    "Cine",
+    "¿Te quedaste hasta el final de Interstellar?",
+    "Me encanta ese minuto en que acaban los créditos y se encienden las luces poco a poco.",
+    "Me quedo para oír toda la canción."
+  ],
+  [
+    "Cine",
+    "¿Tu plano secuencia favorito?",
+    "Siempre me pregunto cómo pasó la cámara por la ventana.",
+    "Me impresionan los extras que salen unos segundos al fondo."
+  ],
+  [
+    "Cine",
+    "¿Versión original o doblaje?",
+    "Vi en versión original unos dibujos de mi infancia. Me sonaban rarísimos.",
+    "Aún recuerdo las risas de cada personaje doblado."
+  ],
+  [
+    "Tecno",
+    "¿Merece la pena un móvil plegable?",
+    "Leí cómics un día en uno prestado. Cuesta volver atrás.",
+    "Yo lo abro sobre todo para mirar mapas."
+  ],
+  [
+    "Tecno",
+    "¿Qué hay en tu pantalla de inicio?",
+    "La vacié. Buscar cada aplicación hizo que pasara menos tiempo deslizando.",
+    "Dejé la cámara y el abono de transporte."
+  ],
+  [
+    "Tecno",
+    "¿Teclados mecánicos silenciosos?",
+    "Con teclas silenciosas ya puedo tomar notas en reuniones.",
+    "A mí me gustan los clics. A mis compañeros no."
+  ],
+  [
+    "Foto",
+    "¿Foto urbana en color o blanco y negro?",
+    "Tras la lluvia se reflejaban los semáforos por toda la calle. Menos mal que disparé en color.",
+    "Primero miro la luz y luego decido."
+  ],
+  [
+    "Foto",
+    "¿Cuánto te dura un carrete?",
+    "La primera foto era de primavera y en la última nevaba.",
+    "Gasto uno el primer día de viaje."
+  ],
+  [
+    "Foto",
+    "¿Usas la cuadrícula de la cámara?",
+    "La quité y dejé de colocar a todos en el mismo sitio.",
+    "Sin ella el horizonte me sale torcido."
+  ],
+  [
+    "Ciudad",
+    "¿Qué harías con una estación antigua?",
+    "Van a reformar la estación. Yo haría una biblioteca en la sala de espera.",
+    "Dejaría el andén para un mercado de fin de semana."
+  ],
+  [
+    "Ciudad",
+    "¿Hasta dónde irías en bici al trabajo?",
+    "Hago dos kilómetros más para pedalear a la sombra.",
+    "Solo por evitar semáforos ya merece la pena."
+  ],
+  [
+    "Ciudad",
+    "¿La línea de autobús con mejores vistas?",
+    "Cruzo el río en autobús al atardecer y veo la puesta de sol desde la ventana.",
+    "A la derecha a la ida, a la izquierda a la vuelta."
+  ],
+  [
+    "Música",
+    "¿Por qué suena mejor en directo?",
+    "En estudio es todo perfecto. Prefiero el directo donde la batería entra medio tiempo tarde.",
+    "Y cuando el público canta la frase siguiente."
+  ],
+  [
+    "Música",
+    "¿Escuchas los discos en orden?",
+    "Quité el modo aleatorio. La tercera canción enlazaba con la cuarta.",
+    "Escucho todo una vez y elijo mis favoritas."
+  ],
+  [
+    "Música",
+    "¿Qué canción aprendiste primero?",
+    "Acabo de comprar mi primera guitarra. Busco una canción de tres acordes.",
+    "Busca una versión fácil de la que más te guste cantar."
+  ],
+  [
+    "Deporte",
+    "¿Quién tira el primer penalti?",
+    "¿El más fiable va primero o al final?",
+    "Primero. A veces no se llega al quinto."
+  ],
+  [
+    "Deporte",
+    "¿La música cambia tu ritmo al correr?",
+    "Mis cambios de ritmo coincidían con el orden de las canciones.",
+    "En tiradas largas escucho pódcast."
+  ],
+  [
+    "Deporte",
+    "¿Dónde sentarse en el estadio?",
+    "Es mi primer partido. ¿Cerca del campo o en la grada alta?",
+    "Arriba para ver las jugadas, delante para oír a los jugadores."
+  ],
+  [
+    "Diseño",
+    "¿Planos de metro a escala?",
+    "Dos estaciones que parecían lejísimas estaban a cinco minutos andando.",
+    "Pondría el tiempo a pie junto a los nombres."
+  ],
+  [
+    "Diseño",
+    "¿Por qué hay que indicar cómo abrir una puerta?",
+    "Había un tirador y al lado un cartel que decía empujar.",
+    "Pon una placa plana en el lado que se empuja."
+  ],
+  [
+    "Diseño",
+    "¿Cambiarías de aplicación por la letra?",
+    "Tras tres años cambié de aplicación de notas porque modificaron el espaciado.",
+    "Quiero distinguir números y letras de un vistazo."
+  ],
+  [
+    "Libros",
+    "¿Tu favorito de la trilogía de los tres cuerpos?",
+    "El segundo. La noche que lo terminé salí a mirar las estrellas.",
+    "Yo prefiero el primero. Pensé en la cuenta atrás durante días.",
+    "Volví atrás para calcular el tiempo."
+  ],
+  [
+    "Libros",
+    "¿Hiciste un árbol familiar para Cien años de soledad?",
+    "Lo dibujé en un marcapáginas. A mitad del libro ya iba por el tercero.",
+    "Solo usé apodos y al final los distinguía."
+  ],
+  [
+    "Libros",
+    "Releer El principito de adulto",
+    "Antes me saltaba las páginas del farolero.",
+    "Ahora es donde más me apetece quedarme."
+  ],
+  [
+    "Libros",
+    "¿Escuchas música al leer Tokio blues?",
+    "Cuando aparece una canción paro y busco la grabación original.",
+    "Hice una lista con todas."
+  ],
+  [
+    "Anime",
+    "¿Qué hechizo de Frieren aprenderías?",
+    "Quiero el que limpia la ropa.",
+    "El de las flores. Lo probaría en mi balcón.",
+    "Tus vecinos tendrían flores todos los días."
+  ],
+  [
+    "Anime",
+    "¿Qué plato de Tragones y mazmorras probarías?",
+    "Las setas andantes, asadas con los bordes crujientes.",
+    "Yo quiero saber cuánto pesa esa olla."
+  ],
+  [
+    "Anime",
+    "¿En qué episodio de Ataque a los titanes pausaste?",
+    "Dejé en pausa un buen rato la primera vista del mar.",
+    "Ese día volví a ver el primer episodio."
+  ],
+  [
+    "Anime",
+    "¿Cómo empezaste con One Piece?",
+    "Empecé con el anime y pasé al manga de camino al trabajo.",
+    "Al terminar cada arco escucho su canción de apertura."
+  ]
+]

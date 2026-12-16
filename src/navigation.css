@@ -1,0 +1,249 @@
+#sonora-paper .language {
+  gap: 7px;
+  border-radius: 99px;
+  height: 36px;
+  min-height: 36px;
+  min-width: 0;
+  padding: 0 12px;
+  background: #fff;
+  color: #303841;
+  box-shadow: inset 0 0 0 1px #e4e7ea;
+  font-size: 13px;
+  font-weight: 480;
+  flex-shrink: 0;
+}
+#sonora-paper .language:hover,
+#sonora-paper .language[aria-expanded="true"] {
+  background: #f7f8fa;
+  box-shadow: inset 0 0 0 1px #d8dee6;
+}
+#sonora-paper .language svg:last-of-type {
+  display: block;
+  width: 12px;
+  height: 12px;
+  color: #66717f;
+  transition: transform 0.2s;
+}
+#sonora-paper .language[aria-expanded="true"] svg:last-of-type {
+  transform: rotate(0.5turn);
+}
+#sonora-paper .lgShort {
+  display: none;
+}
+#sonora-paper .languagePanel {
+  position: absolute;
+  z-index: 50;
+  top: 58px;
+  left: 14px;
+  display: flex;
+  flex-direction: column;
+  font: 400 14px/1.35 var(--type);
+  letter-spacing: -0.01em;
+  width: min(366px, 100cqw - 24px);
+  padding: 9px;
+  border: 1px solid #e8eaed;
+  box-shadow:
+    0 12px 44px #14274314,
+    0 3px 10px #182e4908;
+  background: #fffffff7;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-radius: 22px;
+  transform-origin: 40px 0;
+}
+#sonora-paper .languageCaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 5px 9px 12px;
+}
+#sonora-paper .languageTitle {
+  font-size: 15px;
+  font-weight: 570;
+  color: #17191b;
+}
+#sonora-paper .languageClose {
+  border-radius: 100%;
+  width: 30px;
+  height: 30px;
+  background: #f4f6f8;
+  color: #5d6874;
+}
+#sonora-paper .languageClose svg {
+  width: 15px;
+  height: 15px;
+}
+#sonora-paper .languageClose:hover {
+  background: #e9eef4;
+}
+#sonora-paper .languageList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #c5cbd6 transparent;
+}
+#sonora-paper .languageOption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15px;
+  align-content: center;
+  justify-items: start;
+  text-align: left;
+  column-gap: 3px;
+  row-gap: 2px;
+  padding: 9px 10px;
+  min-height: 52px;
+  border-radius: 13px;
+  white-space: normal;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+#sonora-paper .nativeName {
+  color: #20242a;
+  font-size: 13px;
+  font-weight: 500;
+  grid-column: 1;
+  grid-row: 1;
+}
+#sonora-paper .languageHint {
+  color: #747c87;
+  font-size: 11px;
+  grid-column: 1;
+  grid-row: 2;
+}
+#sonora-paper .currentLanguage {
+  color: #275cb0;
+  grid-column: 2;
+  grid-row: 1/3;
+  visibility: hidden;
+}
+#sonora-paper .currentLanguage svg {
+  width: 16px;
+  height: 16px;
+}
+#sonora-paper .currentLanguage svg path {
+  stroke-width: 2.1;
+}
+#sonora-paper .languageOption:hover {
+  background: #f4f6f8;
+}
+#sonora-paper .languageOption[aria-selected="true"] {
+  background: #edf4ff;
+}
+#sonora-paper .languageOption[aria-selected="true"] .nativeName {
+  color: #2153a2;
+}
+#sonora-paper .languageOption[aria-selected="true"] .languageHint {
+  color: #5273a2;
+}
+#sonora-paper .languageOption[aria-selected="true"] .currentLanguage {
+  visibility: visible;
+}
+#sonora-paper .languageOption:focus-visible {
+  outline-offset: -2px;
+}
+@container (max-width:730px) {
+  #sonora-paper .lgLong {
+    display: none;
+  }
+  #sonora-paper .lgShort {
+    display: block;
+  }
+  #sonora-paper .language {
+    padding: 0 9px;
+    height: 34px;
+    min-height: 34px;
+    gap: 5px;
+    font-size: 12px;
+  }
+  #sonora-paper .language svg:first-child {
+    height: 16px;
+    width: 16px;
+  }
+}
+@container (max-width:430px) {
+  #sonora-paper .language {
+    padding: 0 8px;
+    gap: 4px;
+  }
+  #sonora-paper .languagePanel {
+    border-radius: 19px;
+    padding: 7px;
+  }
+  #sonora-paper .languageOption {
+    padding: 8px;
+    column-gap: 1px;
+    grid-template-columns: minmax(0, 1fr) 13px;
+  }
+  #sonora-paper .nativeName {
+    font-size: 12.5px;
+  }
+  #sonora-paper .languageHint {
+    font-size: 10.75px;
+  }
+}
+@container (max-width:370px) {
+  #sonora-paper .language {
+    padding: 0 8px;
+    gap: 4px;
+  }
+  #sonora-paper .language svg:last-of-type {
+    display: none;
+  }
+}
+
+/* The navigation mark and favicon share the final circular PNG. */
+#sonora-paper .voiceMark {
+  width: 46px;
+  height: 46px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin-left: 2px;
+}
+#sonora-paper .voiceMark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+@container (max-width:730px) {
+  #sonora-paper .voiceMark {
+    width: 38px;
+    height: 38px;
+    margin-left: 0;
+  }
+  #sonora-paper .navRight {
+    gap: 6px;
+  }
+  #sonora-paper.hasInvitation .voiceMark {
+    display: none;
+  }
+}
+@container (max-width:450px) {
+  #sonora-paper .voiceMark {
+    width: 36px;
+    height: 36px;
+  }
+  #sonora-paper .navRight .donate {
+    width: 34px;
+    padding: 0;
+    flex: none;
+  }
+  #sonora-paper .navRight .donate span {
+    display: none;
+  }
+}
+@container (max-width:350px) {
+  #sonora-paper .voiceMark {
+    width: 32px;
+    height: 32px;
+  }
+  #sonora-paper .navRight .credits small {
+    display: none;
+  }
+}

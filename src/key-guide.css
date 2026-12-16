@@ -1,0 +1,516 @@
+#sonora-paper .keyGuide {
+  border: 1px solid #e4e7ec;
+  border-radius: 16px;
+  background: #f7f8fa;
+  color: #202328;
+  overflow: hidden;
+  margin: 14px 0 0;
+}
+#sonora-paper .keyGuideHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 15px;
+  font-weight: 550;
+  font-size: 12.5px;
+}
+#sonora-paper .keyGuideHead small {
+  font-size: 11px;
+  font-weight: 460;
+  color: #496798;
+  border-radius: 5px;
+  background: #e6edf9;
+  padding: 0 6px;
+}
+#sonora-paper .guidePlayback {
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  margin-left: auto;
+  color: #687386;
+}
+#sonora-paper .guidePlayback:hover {
+  color: #18191d;
+  background: #e8ebf1;
+}
+#sonora-paper .guidePlayback svg {
+  width: 14px;
+  height: 14px;
+}
+#sonora-paper .keyGuideStage {
+  background: #fff;
+  box-shadow:
+    0 3px 8px #29374909,
+    0 0 0 1px #0000000a;
+  border-radius: 11px;
+  margin: 0 11px;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  position: relative;
+}
+#sonora-paper .guideScene {
+  --guidePad: 20px;
+  height: 158px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 14px var(--guidePad);
+  font: 420 12px/1.45 var(--type);
+  color: #141414;
+  gap: 9px;
+}
+#sonora-paper .guideTitle {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+#sonora-paper .mockBar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#sonora-paper .scene0 .mockBar {
+  margin-top: 5px;
+  justify-content: flex-end;
+}
+#sonora-paper .mockAction {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  min-height: 32px;
+  padding: 6px 10px;
+  line-height: 1.35;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 500;
+  background: #161616;
+  color: #fff;
+  border-radius: 8px;
+}
+#sonora-paper .mockAction.ghost {
+  background: white;
+  color: #171717;
+  border: 1px solid #dedede;
+}
+#sonora-paper .mockFieldLabel {
+  font-weight: 530;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#sonora-paper .scene1 .mockFieldLabel {
+  margin-top: 6px;
+}
+#sonora-paper .mockClock {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1.4px solid #3c6dc1;
+  position: relative;
+}
+#sonora-paper .mockClock:after,
+#sonora-paper .mockClock:before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 0.75px);
+  height: 5px;
+  bottom: 50%;
+  background: #3c6dc1;
+  width: 1.5px;
+  border-radius: 2px;
+  transform-origin: bottom;
+}
+#sonora-paper .mockClock:before {
+  height: 4px;
+  transform: rotate(120deg);
+}
+#sonora-paper .mockInput {
+  border: 1px solid #dfdfdf;
+  border-radius: 7px;
+  height: 33px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  position: relative;
+}
+#sonora-paper .mockInput span {
+  white-space: nowrap;
+}
+#sonora-paper .mockDate svg {
+  width: 15px;
+  height: 15px;
+  color: #246a53;
+}
+#sonora-paper .mockInput small {
+  color: #696f78;
+  font-size: 11px;
+}
+#sonora-paper .scene2 {
+  gap: 7px;
+}
+#sonora-paper .mockKeyName {
+  font-size: 11.5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #60656f;
+}
+#sonora-paper .mockKeyName svg {
+  height: 14px;
+  width: 14px;
+}
+#sonora-paper .mockOptions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 3px;
+}
+#sonora-paper .mockOptions span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#sonora-paper .mockOptions span:before {
+  content: "";
+  box-sizing: border-box;
+  border: 1px solid #b1b5bc;
+  background: white;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+}
+#sonora-paper .mockOptions .mockChoice:before {
+  border: 4.5px solid #161616;
+}
+#sonora-paper .mockAmount {
+  overflow: hidden;
+  flex: 1;
+}
+#sonora-paper .mockSave {
+  min-width: 62px;
+}
+#sonora-paper .guidePointer {
+  position: absolute;
+  z-index: 2;
+  opacity: 0;
+  color: white;
+  filter: drop-shadow(0 2px 3px #17233b50);
+}
+#sonora-paper .guidePointer svg {
+  width: 23px;
+  height: 23px;
+}
+#sonora-paper .guidePointer path {
+  fill: #14161a;
+}
+#sonora-paper .scene0 .guidePointer {
+  right: 12%;
+  bottom: 24%;
+}
+#sonora-paper .scene1 .guidePointer {
+  right: 25%;
+  bottom: 18%;
+}
+#sonora-paper .scene2 .guidePointer {
+  top: 119px;
+  left: calc(100% - var(--guidePad) - 28px);
+}
+#sonora-paper .keyGuideSteps {
+  display: flex;
+  gap: 6px;
+  padding: 2px 12px 7px;
+}
+#sonora-paper .keyGuideSteps button {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+  font-size: 11.5px;
+  color: #686f7e;
+  font-weight: 460;
+  line-height: 1.32;
+  white-space: normal;
+  padding: 9px 1px;
+  min-height: 38px;
+}
+#sonora-paper .keyGuideSteps button:hover {
+  color: #171b21;
+}
+#sonora-paper .keyGuideSteps button[aria-pressed="true"] {
+  font-weight: 550;
+  color: #1d4e97;
+}
+#sonora-paper .keyGuideSteps button:after,
+#sonora-paper .guideProgress {
+  position: absolute;
+  content: "";
+  left: 0;
+  bottom: 1px;
+  height: 2px;
+  width: 100%;
+  border-radius: 3px;
+  background: #e0e4ea;
+}
+#sonora-paper .keyGuideSteps button[aria-pressed="true"]:not(:has(i)):after,
+#sonora-paper .guideProgress {
+  background: #5983cf;
+}
+#sonora-paper .guideProgress {
+  z-index: 1;
+  transform-origin: left;
+}
+#sonora-paper .keyGuidance {
+  display: flex;
+  gap: 8px;
+  line-height: 1.55;
+  font-size: 12.5px;
+  color: #525e70;
+  margin: 14px 0 17px;
+}
+#sonora-paper .keyGuidance i {
+  margin-top: 2px;
+  color: #4a638e;
+}
+#sonora-paper .keyGuidance svg {
+  width: 15px;
+  height: 15px;
+}
+#sonora-paper .keyGuideActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#sonora-paper .keyGuideActions .platformLink {
+  font-weight: 480;
+  text-decoration: none;
+  color: #253e66;
+  font-size: 13px;
+  line-height: 1.35;
+  padding-block: 8px;
+}
+#sonora-paper .keyGuideActions .platformLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#sonora-paper .keyGuideActions .pill {
+  font-size: 13px;
+  height: auto;
+  min-height: 38px;
+  white-space: normal;
+  line-height: 1.35;
+  padding-block: 8px;
+}
+#sonora-paper .keyGuideActions .pill svg {
+  width: 14px;
+  height: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #sonora-paper .guideScene {
+    animation: guideShow 0.42s cubic-bezier(0.22, 0.65, 0.3, 1) both;
+  }
+  #sonora-paper .scene0 .guidePointer {
+    animation: guideClick 2.1s 0.45s both;
+  }
+  #sonora-paper .mockCreate {
+    animation: guideFocus 1.65s 1.14s both;
+  }
+  #sonora-paper .scene1 .guidePointer {
+    animation: guideClick 2s 0.22s both;
+  }
+  #sonora-paper .mockClock:after {
+    animation: guideClock 1.65s 0.6s cubic-bezier(0.3, 0.58, 0.35, 1) both;
+  }
+  #sonora-paper .mockDate {
+    animation: guideFocus 2.15s 0.7s both;
+  }
+  #sonora-paper .mockDate span {
+    animation: guideType 0.88s 1.02s steps(12) both;
+  }
+  #sonora-paper .mockDate svg {
+    animation: guideShow 0.4s 1.95s both;
+  }
+  #sonora-paper .scene2 > :is(.mockFieldLabel, .mockOptions, .mockBar) {
+    animation: guideShow 0.4s 0.92s both;
+  }
+  #sonora-paper .scene2 .guidePointer {
+    animation: guideSpend 4.48s 0.16s both;
+  }
+  #sonora-paper .mockOptions .mockChoice:before {
+    animation: guideToggle 0.18s 1.63s both;
+  }
+  #sonora-paper .mockOptions span:first-child:before {
+    animation: guideToggle 0.18s 1.63s reverse both;
+  }
+  #sonora-paper .mockAmount span {
+    animation: guideType 0.6s 2.25s steps(6) both;
+  }
+  #sonora-paper .mockAmount:after {
+    position: absolute;
+    bottom: 0;
+    height: 2px;
+    background: #628bd3;
+    left: 0;
+    width: 100%;
+    transform-origin: left;
+    content: "";
+    animation: guideFill 0.84s 2.17s both;
+  }
+  #sonora-paper .mockSave {
+    animation: guideFocus 1.22s 3.2s both;
+  }
+  #sonora-paper .guideProgress {
+    animation: guideFill linear both;
+  }
+  #sonora-paper .keyGuide.isPaused *,
+  #sonora-paper .keyGuide.isPaused *:before,
+  #sonora-paper .keyGuide.isPaused *:after {
+    animation-play-state: paused;
+  }
+}
+@keyframes guideShow {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes guideFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes guideClick {
+  0% {
+    opacity: 0;
+    transform: translate(-85px, 23px);
+  }
+  32%,
+  50%,
+  75% {
+    opacity: 1;
+    transform: none;
+  }
+  43% {
+    opacity: 1;
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(5px, 4px);
+  }
+}
+@keyframes guideFocus {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 #5888e000;
+  }
+  26%,
+  60% {
+    box-shadow:
+      0 0 0 1px #5d8ada,
+      0 0 0 5px #5386e328;
+  }
+}
+@keyframes guideClock {
+  from {
+    transform: rotate(-360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+@keyframes guideType {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes guideToggle {
+  from {
+    border: 1px solid #b1b5bc;
+  }
+  to {
+    border: 4.5px solid #161616;
+  }
+}
+@keyframes guideSpend {
+  0% {
+    opacity: 0;
+    left: 48%;
+    top: 54px;
+  }
+  12%,
+  21% {
+    opacity: 1;
+    left: calc(var(--guidePad) + 91px);
+    top: 28px;
+  }
+  32%,
+  41% {
+    opacity: 1;
+    left: calc(var(--guidePad) + 85px);
+    top: 81px;
+  }
+  51%,
+  67% {
+    opacity: 1;
+    left: calc(var(--guidePad) + 62px);
+    top: 117px;
+  }
+  77%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+  82% {
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(3px, 3px);
+  }
+}
+@container (max-width:395px) {
+  #sonora-paper .guideScene {
+    --guidePad: 12px;
+  }
+  #sonora-paper .mockAction {
+    font-size: 10.5px;
+    padding-inline: 5px;
+  }
+  #sonora-paper .scene0 .mockBar {
+    gap: 5px;
+  }
+  #sonora-paper .keyGuideActions .pill {
+    padding-inline: 12px;
+  }
+  #sonora-paper .keyGuideSteps button {
+    font-size: 11px;
+  }
+}
+@container (max-width:348px) {
+  #sonora-paper .scene0 .mockAction.ghost {
+    display: none;
+  }
+  #sonora-paper .mockOptions {
+    gap: 9px;
+  }
+  #sonora-paper .mockOptions span {
+    font-size: 11px;
+  }
+}

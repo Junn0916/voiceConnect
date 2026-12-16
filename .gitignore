@@ -1,0 +1,14 @@
+node_modules/
+.DS_Store
+.env
+.env.*
+!.env.example
+.npmrc
+*.log
+*.pem
+*.key
+
+# Local image generation requests and drafts
+/output/imagegen/
+/logo/候选帧/
+/logo/预览/

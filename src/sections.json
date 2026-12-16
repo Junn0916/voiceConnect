@@ -1,0 +1,72 @@
+[
+  {
+    "key": "gaming",
+    "slot": 2,
+    "extraCount": 4,
+    "field": "title",
+    "icon": "M7.5 5.5h9c2.1 0 3.4 1.7 4 4.2l1.3 6.4c.7 3.5-2.7 4.2-4.4 2.2l-2.1-2.5H8.7l-2.1 2.5c-1.7 2-5.1 1.3-4.4-2.2l1.3-6.4c.6-2.5 1.9-4.2 4-4.2ZM6 10.8h4m-2-2v4m7.3-1.2h.1m2-2h.1"
+  },
+  {
+    "key": "film",
+    "slot": 1,
+    "extraCount": 0,
+    "field": "movieTitle",
+    "icon": "M4 9h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1ZM4 9l-.8-3.6 15.7-3 .8 3.5ZM7.2 4.6l2.6 2.9m2.6-4 2.6 3M10 13l4 2-4 2z"
+  },
+  {
+    "key": "tech",
+    "slot": 3,
+    "extraCount": 4,
+    "field": "title",
+    "icon": "M7 5h10q2 0 2 2v10q0 2-2 2H7q-2 0-2-2V7q0-2 2-2Zm2 4h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"
+  },
+  {
+    "key": "photo",
+    "slot": 4,
+    "extraCount": 4,
+    "field": "title",
+    "icon": "M5 7h2l2-3h6l2 3h2q3 0 3 3v7q0 3-3 3H5q-3 0-3-3v-7q0-3 3-3Zm11 6a4 4 0 1 1-8 0 4 4 0 1 1 8 0Zm2.5-3h.1"
+  },
+  {
+    "key": "cities",
+    "slot": 5,
+    "extraCount": 4,
+    "field": "title",
+    "icon": "M3 21h18M5 21V4l9-2v19m0-13h5v13M8 7h2m-2 4h2m-2 4h2"
+  },
+  {
+    "key": "music",
+    "slot": 8,
+    "extraCount": 4,
+    "field": "title",
+    "icon": "M10 17.5a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0Zm0 0V5l11-2v12.5m0 0a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0ZM10 9l11-2"
+  },
+  {
+    "key": "sports",
+    "slot": 6,
+    "extraCount": 4,
+    "field": "title",
+    "icon": "M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0ZM2.5 12h19M12 2.5v19M5.1 5.3c5 3.5 5 10 0 13.4M18.9 5.3c-5 3.5-5 10 0 13.4"
+  },
+  {
+    "key": "design",
+    "slot": 7,
+    "extraCount": 4,
+    "field": "title",
+    "icon": "M12 2l5 8H7ZM3 14h7v7H3zm18 3.5a3.8 3.8 0 1 1-7.6 0 3.8 3.8 0 0 1 7.6 0Z"
+  },
+  {
+    "key": "books",
+    "slot": 9,
+    "extraCount": 12,
+    "field": "bookTitle",
+    "icon": "M12 6.1Q7 3.2 2 5.1v14q5-1.9 10 1 5-2.9 10-1v-14q-5-1.9-10 1ZM12 6.1v14"
+  },
+  {
+    "key": "anime",
+    "slot": 0,
+    "extraCount": 12,
+    "field": "animeTitle",
+    "icon": "M8 5.5H6A3 3 0 0 0 3 8.5v9a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3v-6M7 12l2.5 1L7 14m8-2-2.5 1 2.5 1M9 17q2 1.5 4 0M16.5 2l1.3 3.4L21.5 7l-3.7 1.4-1.3 3.1-1.4-3.1L12 7l3.1-1.6z"
+  }
+]

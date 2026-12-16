@@ -1,0 +1,91 @@
+<div id="sonora-paper" lang="zh-CN" aria-label="匿名声音论坛">
+  <header class="navigation">
+    <div class="navLeft">
+      <div class="topZone" hidden>
+        <button class="back cursor-interaction" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>返回</span>
+        </button>
+      </div>
+      <button type="button" class="language cursor-interaction" aria-expanded="false" aria-haspopup="listbox" aria-controls="vc-languages">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4.2" ry="9"/><path d="M3 12h18"/></svg>
+        <span class="lgLong" aria-hidden="true"></span><span class="lgShort" aria-hidden="true"></span>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+      </button>
+      <div class="languagePanel" hidden>
+        <div class="languageCaption">
+          <span class="languageTitle"></span>
+          <button class="languageClose cursor-interaction" type="button" aria-label="关闭"><svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        </div>
+        <div class="languageList" id="vc-languages" role="listbox"></div>
+      </div>
+    </div>
+    <div class="liveHeading" hidden><i class="liveIcon"></i>Live</div>
+    <div class="privateMode" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>
+      <span></span>
+    </div>
+    <div class="navRight">
+      <button type="button" class="credits cursor-interaction" aria-haspopup="dialog"><i></i><span>API</span><strong>$200</strong><small>演示</small></button>
+      <button type="button" class="personalShortcut cursor-interaction" aria-haspopup="dialog" hidden></button>
+      <button type="button" class="donate cursor-interaction" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.8 4.08 13A5.67 5.67 0 0 1 12 4.89 5.67 5.67 0 0 1 19.92 13Z"/></svg>
+        <span>Donate</span>
+      </button>
+      <span class="voiceMark">__MARK__</span>
+    </div>
+    <div class="liveActions" hidden>
+      <button type="button" class="newLive pill cursor-interaction" aria-haspopup="dialog"></button>
+      <div class="waitingCard" hidden>
+        <button type="button" class="invitationStatus cursor-interaction">
+          <i aria-hidden="true"></i>
+          <span role="status" aria-live="polite" aria-atomic="true"><strong></strong><small></small></span>
+        </button>
+        <button type="button" class="cancelWait cursor-interaction"></button>
+      </div>
+    </div>
+  </header>
+  <div class="world">
+    <canvas class="sky" aria-hidden="true"></canvas>
+    <div class="deck" aria-label="话题卡片"></div>
+    <nav class="boardOrbit" inert><i class="orbitTrace" aria-hidden="true"></i></nav>
+    <button class="start cursor-interaction" type="button"></button>
+    <button class="orbTarget cursor-interaction" type="button" hidden><span class="hotReturn"></span></button>
+    <div class="panelHead" hidden>
+      <div class="tabs" role="group" aria-label="浏览方式">
+        <button type="button" class="cursor-interaction" aria-pressed="true">热门话题</button>
+        <button type="button" class="liveLink cursor-interaction"><i class="liveIcon"></i>Live</button>
+      </div>
+      <button type="button" class="create pill cursor-interaction">＋ 发帖</button>
+      __TOPIC_FIELD__
+    </div>
+    <button class="budget cursor-interaction" type="button" aria-haspopup="dialog" hidden>
+      <span class="budgetLabel">
+        <span class="budgetTitle"></span><small></small>
+        <span class="budgetValues"><strong></strong><span class="budgetMax"></span></span>
+      </span>
+      <progress class="meter" value="200" max="200"></progress>
+    </button>
+    <button class="budget personalBudget cursor-interaction" type="button" aria-haspopup="dialog" hidden>
+      <span class="budgetLabel">
+        <span class="personalTitle"></span><small></small>
+        <span class="budgetValues"><strong></strong><span class="budgetMax"></span></span>
+      </span>
+      <progress class="meter" value="0" max="1"></progress>
+    </button>
+    <div class="aside" hidden><div class="slogan"></div><div class="note"></div></div>
+    <div class="thread" hidden><div class="inside"></div></div>
+    <section class="liveLobby" tabindex="-1" hidden>
+      __LIVE_FIELD__
+      <div class="liveCloud"></div>
+      <div class="liveTurn"></div>
+    </section>
+    <section class="directRoom" hidden>
+      <h2 class="roomTitle"></h2>
+      <div class="chatLog" role="log" aria-live="polite"></div>
+      <div class="messageBox"></div>
+    </section>
+    <div class="endNote">声音为合成示例</div>
+  </div>
+  <dialog class="support" aria-labelledby="vc-panel-title"></dialog>
+  <dialog class="support createLiveDialog" aria-labelledby="vc-new-live"></dialog>
+</div>

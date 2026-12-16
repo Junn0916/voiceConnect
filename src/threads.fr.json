@@ -1,0 +1,255 @@
+[
+  [
+    "Jeux",
+    "Une carte en monde ouvert ?",
+    "J’ai coupé la mini-carte. Après soixante heures de jeu, j’ai enfin levé les yeux vers la route.",
+    "Tu ne te perds pas dans les quêtes annexes ?",
+    "Si. Je préfère de bons panneaux à une carte.",
+    "Avant, on te guidait. Va vers l’est, traverse le pont et retrouve-moi au deuxième arbre.",
+    "Je garderais la carte sans les marqueurs de quête."
+  ],
+  [
+    "Cinéma",
+    "Pourquoi ces dialogues si bas ?",
+    "Chez moi, j’entends à peine les dialogues et je dois baisser le son dès qu’il y a de l’action. Vous aussi ?",
+    "La stéréo a bien aidé.",
+    "J’ignorais qu’on pouvait changer ça.",
+    "Je mets un casque."
+  ],
+  [
+    "Tech",
+    "L’IA remplacera-t-elle la recherche ?",
+    "Je commence mes recherches par l’IA. Vous utilisez encore les moteurs de recherche ?",
+    "Pour les sujets pointus, je vais sur les forums.",
+    "Oui, il faut parfois l’avoir essayé pour savoir."
+  ],
+  [
+    "Photo",
+    "J’ai vendu mon téléobjectif",
+    "En voyage, sur trois objectifs, je n’ai presque utilisé que le trente-cinq millimètres.",
+    "Le télé est génial pour la photo de rue.",
+    "La compression des plans me manque."
+  ],
+  [
+    "Ville",
+    "Le métro toute la nuit ?",
+    "Le week-end, après les concerts, tout le monde s’entasse dans le dernier métro. Pourquoi ne pas essayer un service de nuit ?",
+    "Un bus de nuit sur le même trajet ?",
+    "Ici, il y en a un toutes les demi-heures."
+  ],
+  [
+    "Musique",
+    "Une chanson sans intro ?",
+    "J’ai testé le chant dès le début ou dix secondes d’intro. Vous préférez quoi ?",
+    "J’aime les intros. Une note de guitare et je reconnais le morceau.",
+    "Oui, le début peut rester en tête."
+  ],
+  [
+    "Sport",
+    "Hors-jeu d’un centimètre ?",
+    "Faut-il siffler pour un centimètre ?",
+    "Accorde un centimètre et on discutera du deuxième.",
+    "Tout dépend de la précision des outils."
+  ],
+  [
+    "Design",
+    "Le retour des vrais boutons",
+    "J’ai acheté une enceinte avec une molette. Quel plaisir de régler le volume !",
+    "Surtout les mains prises.",
+    "On la trouve au toucher sans regarder."
+  ],
+  [
+    "Jeux",
+    "Sauvegarder à tout moment ?",
+    "Je n’ai que dix minutes pour jouer. Pourquoi chercher un point de sauvegarde ?",
+    "À mon arrêt de métro, je me battais encore contre le boss."
+  ],
+  [
+    "Jeux",
+    "Qui guide en coop ?",
+    "Elle lit la carte, je nous conduis dans le fossé.",
+    "On change de guide dès qu’on se perd."
+  ],
+  [
+    "Jeux",
+    "Vous refaites les jeux ?",
+    "Je vais choisir les répliques laissées de côté la première fois.",
+    "J’ai essayé. Au moment crucial, j’ai fait le même choix."
+  ],
+  [
+    "Cinéma",
+    "Interstellar, jusqu’au bout du générique ?",
+    "J’adore la minute où les lumières remontent après le générique.",
+    "Je reste pour écouter toute la chanson."
+  ],
+  [
+    "Cinéma",
+    "Votre plan-séquence préféré ?",
+    "Je me demande toujours comment la caméra a franchi cette fenêtre.",
+    "J’admire les figurants qu’on voit à peine au fond."
+  ],
+  [
+    "Cinéma",
+    "VO ou doublage ?",
+    "Un dessin animé de mon enfance en VO m’a semblé bien étrange.",
+    "Je me rappelle encore le rire de chacun en version doublée."
+  ],
+  [
+    "Tech",
+    "Un téléphone pliant, ça vaut le coup ?",
+    "Après une journée de BD sur un pliant emprunté, le retour est difficile.",
+    "Je déplie surtout le mien pour les cartes."
+  ],
+  [
+    "Tech",
+    "Sur votre écran d’accueil ?",
+    "J’ai tout enlevé. Chercher les applis me fait moins défiler les contenus.",
+    "J’ai gardé l’appareil photo et la carte de transport."
+  ],
+  [
+    "Tech",
+    "Un clavier mécanique silencieux ?",
+    "Avec des touches silencieuses je peux enfin prendre des notes en réunion.",
+    "J’aime les clics. Mes collègues moins."
+  ],
+  [
+    "Photo",
+    "La rue en couleur ou en noir et blanc ?",
+    "Après la pluie les feux se reflétaient partout. Heureusement que j’ai choisi la couleur.",
+    "Je regarde d’abord la lumière, ensuite je décide."
+  ],
+  [
+    "Photo",
+    "Combien de temps dure une pellicule ?",
+    "La première photo était printanière. Sur la dernière il neigeait.",
+    "J’en termine une le premier jour de voyage."
+  ],
+  [
+    "Photo",
+    "Vous utilisez la grille ?",
+    "Sans grille, je ne place plus tout le monde au même endroit.",
+    "Sans elle mon horizon penche."
+  ],
+  [
+    "Ville",
+    "Que faire d’une ancienne gare ?",
+    "On rénove notre gare. Je ferais une bibliothèque dans la salle d’attente.",
+    "Gardons le quai pour un marché le week-end."
+  ],
+  [
+    "Ville",
+    "Quelle distance à vélo pour le travail ?",
+    "Je fais deux kilomètres de plus pour rouler à l’ombre.",
+    "Rien que pour éviter des feux, ça vaut la peine."
+  ],
+  [
+    "Ville",
+    "Le bus avec la plus belle vue ?",
+    "Le bus traverse le fleuve le soir. Côté fenêtre on voit le soleil se coucher.",
+    "À droite à l’aller et à gauche au retour."
+  ],
+  [
+    "Musique",
+    "Pourquoi préférer le concert ?",
+    "En studio c’est trop précis. J’aime ce concert où la batterie arrive un demi-temps en retard.",
+    "Et quand le public reprend la suite."
+  ],
+  [
+    "Musique",
+    "Écoutez-vous les albums dans l’ordre ?",
+    "Sans lecture aléatoire, j’ai découvert que le troisième morceau enchaîne sur le quatrième.",
+    "Je fais une écoute entière puis je choisis mes favoris."
+  ],
+  [
+    "Musique",
+    "Le premier morceau que vous avez appris ?",
+    "J’ai ma première guitare. Un morceau à trois accords ?",
+    "Cherche une version facile de ta chanson favorite."
+  ],
+  [
+    "Sport",
+    "Qui tire le premier penalty ?",
+    "Le joueur le plus sûr commence ou termine ?",
+    "Il commence. On n’arrive pas toujours au cinquième."
+  ],
+  [
+    "Sport",
+    "La musique change-t-elle votre foulée ?",
+    "Mes changements de rythme suivaient exactement ma liste de morceaux.",
+    "Sur de longues distances, j’écoute des podcasts."
+  ],
+  [
+    "Sport",
+    "Où s’asseoir au stade ?",
+    "Premier match. Au bord du terrain ou en hauteur ?",
+    "En haut pour le jeu, devant pour entendre les joueurs."
+  ],
+  [
+    "Design",
+    "Un plan du métro à l’échelle ?",
+    "Deux stations très éloignées sur le plan étaient à cinq minutes à pied.",
+    "J’ajouterais le temps de marche près des noms."
+  ],
+  [
+    "Design",
+    "Pourquoi indiquer comment ouvrir une porte ?",
+    "Une poignée à tirer, et juste à côté une pancarte qui dit de pousser.",
+    "Une plaque plate suffit du côté où on pousse."
+  ],
+  [
+    "Design",
+    "Changer d’appli pour une police ?",
+    "Après trois ans j’ai changé d’appli de notes à cause du nouvel espacement des lettres.",
+    "Je veux distinguer les chiffres des lettres au premier regard."
+  ],
+  [
+    "Livres",
+    "Votre tome préféré du Problème à trois corps ?",
+    "Le deuxième. Le soir où je l’ai fini, je suis sorti regarder les étoiles.",
+    "Le premier pour moi. J’ai repensé au compte à rebours pendant des jours.",
+    "J’ai même repris les pages pour refaire le calcul."
+  ],
+  [
+    "Livres",
+    "Un arbre généalogique pour Cent ans de solitude ?",
+    "J’en ai dessiné un sur mon marque-page. À mi-parcours, j’en étais au troisième.",
+    "Je me suis contentée des surnoms et ça a marché."
+  ],
+  [
+    "Livres",
+    "Relire Le Petit Prince à l’âge adulte",
+    "Avant, je sautais les pages sur l’allumeur de réverbères.",
+    "Maintenant, c’est là que j’ai envie de m’attarder."
+  ],
+  [
+    "Livres",
+    "Quelle musique écoutez-vous en lisant Murakami ?",
+    "Dès qu’une chanson apparaît, je cherche la version originale.",
+    "J’en ai fait toute une playlist."
+  ],
+  [
+    "Anime",
+    "Quel sort de Frieren apprendriez-vous ?",
+    "Celui qui nettoie les vêtements.",
+    "Celui des fleurs. Je l’essaierais sur mon balcon.",
+    "Tes voisins auraient des fleurs tous les jours."
+  ],
+  [
+    "Anime",
+    "Quel plat de Gloutons et Dragons goûteriez-vous ?",
+    "Les champignons marcheurs, grillés jusqu’à ce que les bords croustillent.",
+    "Je me demande combien pèse leur marmite."
+  ],
+  [
+    "Anime",
+    "À quel épisode de L’Attaque des Titans avez-vous fait pause ?",
+    "J’ai longtemps laissé sur pause le premier plan de la mer.",
+    "Ce jour-là, j’ai revu le premier épisode."
+  ],
+  [
+    "Anime",
+    "Comment avez-vous commencé One Piece ?",
+    "Par l’anime, puis j’ai lu le manga dans les transports.",
+    "Après chaque arc, j’écoute son générique."
+  ]
+]

@@ -1,0 +1,242 @@
+[
+  {
+    "board": 0,
+    "audio": "zh",
+    "score": 94,
+    "minutes": 52
+  },
+  {
+    "board": 1,
+    "audio": "en",
+    "score": 81,
+    "minutes": 41
+  },
+  {
+    "board": 2,
+    "audio": "ja",
+    "score": 66,
+    "minutes": 36
+  },
+  {
+    "board": 3,
+    "audio": "ko",
+    "score": 59,
+    "minutes": 45
+  },
+  {
+    "board": 4,
+    "audio": "zh",
+    "score": 52,
+    "minutes": 53
+  },
+  {
+    "board": 5,
+    "audio": "en",
+    "score": 49,
+    "minutes": 55
+  },
+  {
+    "board": 6,
+    "audio": "ja",
+    "score": 37,
+    "minutes": 32
+  },
+  {
+    "board": 7,
+    "audio": "ko",
+    "score": 26,
+    "minutes": 43
+  },
+  {
+    "board": 0,
+    "audio": "en",
+    "score": 23,
+    "minutes": 125
+  },
+  {
+    "board": 0,
+    "audio": "zh",
+    "score": 15,
+    "minutes": 132
+  },
+  {
+    "board": 0,
+    "audio": "zh",
+    "score": 7,
+    "minutes": 139
+  },
+  {
+    "board": 1,
+    "audio": "zh",
+    "score": 25,
+    "minutes": 146
+  },
+  {
+    "board": 1,
+    "audio": "en",
+    "score": 17,
+    "minutes": 153
+  },
+  {
+    "board": 1,
+    "audio": "zh",
+    "score": 9,
+    "minutes": 160
+  },
+  {
+    "board": 2,
+    "audio": "zh",
+    "score": 22,
+    "minutes": 167
+  },
+  {
+    "board": 2,
+    "audio": "en",
+    "score": 14,
+    "minutes": 174
+  },
+  {
+    "board": 2,
+    "audio": "zh",
+    "score": 11,
+    "minutes": 181
+  },
+  {
+    "board": 3,
+    "audio": "zh",
+    "score": 24,
+    "minutes": 188
+  },
+  {
+    "board": 3,
+    "audio": "en",
+    "score": 16,
+    "minutes": 195
+  },
+  {
+    "board": 3,
+    "audio": "zh",
+    "score": 8,
+    "minutes": 202
+  },
+  {
+    "board": 4,
+    "audio": "zh",
+    "score": 21,
+    "minutes": 209
+  },
+  {
+    "board": 4,
+    "audio": "en",
+    "score": 18,
+    "minutes": 71
+  },
+  {
+    "board": 4,
+    "audio": "zh",
+    "score": 10,
+    "minutes": 78
+  },
+  {
+    "board": 5,
+    "audio": "zh",
+    "score": 23,
+    "minutes": 85
+  },
+  {
+    "board": 5,
+    "audio": "en",
+    "score": 15,
+    "minutes": 92
+  },
+  {
+    "board": 5,
+    "audio": "zh",
+    "score": 7,
+    "minutes": 99
+  },
+  {
+    "board": 6,
+    "audio": "zh",
+    "score": 25,
+    "minutes": 106
+  },
+  {
+    "board": 6,
+    "audio": "en",
+    "score": 17,
+    "minutes": 113
+  },
+  {
+    "board": 6,
+    "audio": "zh",
+    "score": 9,
+    "minutes": 120
+  },
+  {
+    "board": 7,
+    "audio": "zh",
+    "score": 22,
+    "minutes": 127
+  },
+  {
+    "board": 7,
+    "audio": "en",
+    "score": 14,
+    "minutes": 134
+  },
+  {
+    "board": 7,
+    "audio": "zh",
+    "score": 11,
+    "minutes": 141
+  },
+  {
+    "board": 8,
+    "audio": "zh",
+    "score": 78,
+    "minutes": 20
+  },
+  {
+    "board": 8,
+    "audio": "en",
+    "score": 39,
+    "minutes": 82
+  },
+  {
+    "board": 8,
+    "audio": "zh",
+    "score": 27,
+    "minutes": 105
+  },
+  {
+    "board": 8,
+    "audio": "en",
+    "score": 20,
+    "minutes": 173
+  },
+  {
+    "board": 9,
+    "audio": "zh",
+    "score": 75,
+    "minutes": 26
+  },
+  {
+    "board": 9,
+    "audio": "zh",
+    "score": 44,
+    "minutes": 64
+  },
+  {
+    "board": 9,
+    "audio": "en",
+    "score": 31,
+    "minutes": 93
+  },
+  {
+    "board": 9,
+    "audio": "zh",
+    "score": 19,
+    "minutes": 150
+  }
+]

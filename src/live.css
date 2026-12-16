@@ -1,0 +1,756 @@
+/* The same Live label moves from the selected board to the top of the stage. */
+#sonora-paper .threadLabel {
+  color: var(--ink);
+  font-weight: 550;
+  font-size: 14px;
+}
+#sonora-paper .liveLink {
+  gap: 6px;
+  font-weight: 470;
+}
+#sonora-paper .liveLink:hover {
+  color: #161a20;
+}
+#sonora-paper .inPrivate .navLeft {
+  min-width: 0;
+  max-width: 42%;
+  gap: 13px;
+}
+#sonora-paper .inPrivate .topZone {
+  min-width: 0;
+}
+#sonora-paper .inPrivate .back span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#sonora-paper .inPrivate .language {
+  flex: none;
+}
+#sonora-paper .liveHeading {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  letter-spacing: -0.025em;
+  color: #1d2127;
+  font-weight: 570;
+  font-size: 16px;
+  line-height: 1;
+}
+#sonora-paper .liveHeading .liveIcon {
+  background: #229569;
+  width: 7px;
+  height: 7px;
+  box-shadow: 0 0 0 4px #eaf7f1;
+}
+#sonora-paper .privateMode {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #666e78;
+  white-space: nowrap;
+  font-size: 12px;
+  min-width: 0;
+}
+#sonora-paper .privateMode svg {
+  width: 15px;
+  height: 15px;
+}
+#sonora-paper .liveLobby,
+#sonora-paper .directRoom,
+#sonora-paper .liveCloud {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+}
+#sonora-paper .liveLobby,
+#sonora-paper .liveName {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#sonora-paper .paper.liveName {
+  border-color: #dadde2;
+  border-radius: clamp(12px, 1.5cqw, 17px);
+  box-shadow:
+    0 3px 14px #0b325208,
+    0 1px 2px #0b325204;
+  transition:
+    box-shadow 0.21s,
+    border-color 0.21s,
+    scale 0.26s;
+}
+#sonora-paper .liveName .details {
+  padding: 0 clamp(10px, 1.52cqw, 17px);
+  gap: 5px;
+}
+#sonora-paper .liveName .name {
+  font-size: clamp(12px, 1.59cqw, 14.5px);
+  font-weight: 510;
+  line-height: 1.26;
+  text-wrap: pretty;
+}
+#sonora-paper .liveName .pwave {
+  width: 54px;
+  height: 15px;
+  opacity: 0.8;
+}
+#sonora-paper .liveCloud .echo {
+  filter: blur(1px);
+}
+#sonora-paper .paper.liveName:is(:hover, :focus-visible) {
+  scale: 1.046;
+  border-color: #b8c9dd;
+  box-shadow:
+    0 9px 28px #14396911,
+    0 2px 6px #13376808;
+}
+#sonora-paper .liveName:is(:hover, :focus-visible) .pwave {
+  opacity: 1;
+}
+#sonora-paper .liveName.openInvitation {
+  border-color: #c6e4d9;
+}
+#sonora-paper .availableNow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #237951;
+  font: 500 11.5px/1.24 var(--type);
+}
+#sonora-paper .availableNow .liveIcon {
+  width: 6px;
+  height: 6px;
+}
+#sonora-paper .liveLobby:focus {
+  outline: none;
+}
+#sonora-paper .liveCloud.departing {
+  pointer-events: none;
+}
+#sonora-paper .liveTurn {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(40px, 7%, 64px);
+  translate: -50% 0;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 3px;
+  border: 1px solid #eaebee;
+  border-radius: 999px;
+  background: #ffffffed;
+  box-shadow: 0 2px 7px #25365305;
+}
+#sonora-paper .liveTurn .pageArrow {
+  width: 38px;
+  height: 36px;
+  border-radius: 999px;
+  color: #526073;
+  transition:
+    color 0.18s,
+    background 0.18s;
+}
+#sonora-paper .liveTurn .pageArrow svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.8;
+}
+#sonora-paper .liveTurn .pageArrow:hover {
+  background: #f3f5f8;
+  color: #1d2838;
+}
+#sonora-paper .liveTurn .pageArrow:active {
+  background: #e9eff7;
+}
+#sonora-paper .pageStatus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 3px;
+  font: 450 13px/1 var(--type);
+  font-variant-numeric: tabular-nums;
+  color: #707b8c;
+  white-space: nowrap;
+}
+#sonora-paper .pageStatus b {
+  color: #19202b;
+  font-weight: 590;
+}
+#sonora-paper .pageSeparator {
+  color: #acb4c0;
+  font-size: 12px;
+}
+#sonora-paper .directRoom {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  pointer-events: none;
+}
+#sonora-paper .roomTitle {
+  position: absolute;
+  top: 2px;
+  left: 6%;
+  width: 88%;
+  line-height: 1.3;
+  text-align: center;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  font: 550 clamp(17px, 2.05cqw, 23px) / 1.3 var(--type);
+  margin: 0;
+}
+#sonora-paper .chatLog {
+  position: absolute;
+  pointer-events: auto;
+  top: var(--conversation-top);
+  bottom: 123px;
+  width: min(92%, 558px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #dce1e8 transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+  padding: 9px 14px 12px;
+  overflow-anchor: none;
+}
+#sonora-paper .directMessage {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  align-self: start;
+  flex: none;
+  max-width: min(82%, 370px);
+  gap: 6px;
+}
+#sonora-paper .directMessage.outgoing {
+  align-self: end;
+  align-items: end;
+}
+#sonora-paper .audioBubble {
+  height: 46px;
+  min-width: 119px;
+  border-radius: 19px 19px 19px 5px;
+  padding: 0 14px;
+  gap: 10px;
+  background: #eef2f7;
+  color: #1d3756;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#sonora-paper .audioBubble svg {
+  height: 14px;
+  width: 14px;
+}
+#sonora-paper .outgoing .audioBubble {
+  color: white;
+  background: #2963be;
+  border-radius: 19px 19px 5px 19px;
+}
+#sonora-paper .audioBubble.growing {
+  opacity: 1;
+}
+#sonora-paper .audioBubble.growing svg {
+  display: none;
+}
+#sonora-paper .audioBubble.growing:before {
+  content: "";
+  display: block;
+  width: 6px;
+  height: 6px;
+  margin: 0 4px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: voiceBeat 1.2s ease-in-out infinite alternate;
+}
+@keyframes voiceBeat {
+  0% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+#sonora-paper .voicePeaks {
+  height: 24px;
+  width: 48px;
+  flex: none;
+}
+#sonora-paper .messageText {
+  font-size: 13px;
+  line-height: 1.53;
+  color: #4c5968;
+  overflow-wrap: anywhere;
+  padding-inline: 2px;
+}
+#sonora-paper .outgoing .messageText {
+  text-align: end;
+}
+#sonora-paper .messageBox {
+  position: absolute;
+  bottom: 39px;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: auto;
+  width: 100%;
+}
+#sonora-paper .callStatus {
+  color: #627185;
+  font-size: 12px;
+  text-align: center;
+  max-width: 96%;
+  min-height: 16px;
+  line-height: 1.35;
+}
+#sonora-paper .callControls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+}
+#sonora-paper .callControls button {
+  font-weight: 500;
+  min-width: 46px;
+  height: 46px;
+  border-radius: 28px;
+  background: #f3f5f7;
+  color: #394656;
+  font-size: 13px;
+}
+#sonora-paper .callControls button svg {
+  width: 18px;
+  height: 18px;
+}
+#sonora-paper .callControls button:hover {
+  background: #e9ecf0;
+}
+#sonora-paper .callControls .connectKey {
+  background: #1b1e22;
+  color: white;
+  padding: 0 20px;
+  gap: 8px;
+  letter-spacing: -0.012em;
+}
+#sonora-paper .callControls .connectKey:hover {
+  background: #303842;
+}
+#sonora-paper .callControls .hangup {
+  background: #d83d46;
+}
+#sonora-paper .callControls .hangup:hover {
+  background: #c5333b;
+}
+#sonora-paper .callControls .hangup svg {
+  rotate: 135deg;
+}
+#sonora-paper .voiceControl[aria-pressed="true"] {
+  color: #cd3a3e;
+  background: #fff0ef;
+}
+#sonora-paper .callControls .demoControl {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #e4e8ed;
+}
+#sonora-paper .world:is([data-view="lobby"], [data-view="room"]) {
+  mask-image: none;
+}
+#sonora-paper .world:is([data-view="lobby"], [data-view="room"]) .endNote {
+  color: #717988;
+  bottom: 9px;
+  font-size: 11px;
+}
+@container (max-width:605px) {
+  #sonora-paper .liveHeading {
+    font-size: 15px;
+    gap: 7px;
+  }
+  #sonora-paper .inPrivate .navLeft {
+    gap: 6px;
+  }
+  #sonora-paper .privateMode {
+    font-size: 11.5px;
+  }
+  #sonora-paper .chatLog {
+    padding-inline: 6px;
+    gap: 14px;
+  }
+  #sonora-paper .callControls {
+    gap: 8px;
+  }
+  #sonora-paper .callControls .connectKey {
+    padding: 0 14px;
+  }
+  #sonora-paper .messageText {
+    font-size: 12.5px;
+  }
+  #sonora-paper .liveTurn .pageArrow {
+    width: 44px;
+    height: 44px;
+  }
+  #sonora-paper .world:is([data-view="lobby"], [data-view="room"]) .endNote {
+    font-size: 10px;
+  }
+  #sonora-paper .roomTitle {
+    font-size: 16px;
+  }
+}
+@container (max-width:400px) {
+  #sonora-paper .inPrivate .navLeft {
+    gap: 2px;
+  }
+  #sonora-paper .inPrivate .language svg:last-child {
+    display: none;
+  }
+  #sonora-paper .directMessage {
+    max-width: 90%;
+  }
+  #sonora-paper .callControls .connectKey {
+    max-width: 120px;
+  }
+  #sonora-paper .callControls button {
+    min-width: 43px;
+    height: 43px;
+  }
+  #sonora-paper .roomTitle {
+    font-size: 15.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #sonora-paper .audioBubble.growing:before {
+    animation: none;
+  }
+}
+#sonora-paper .roomTitle {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#sonora-paper .navigation .liveActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+}
+#sonora-paper .navigation .newLive {
+  font-size: 13px;
+  padding-inline: 15px;
+}
+#sonora-paper.hasInvitation .navigation {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  background: #ffffffee;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+#sonora-paper.hasInvitation .navRight {
+  margin-left: auto;
+  margin-right: 16px;
+}
+#sonora-paper .waitingCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: clamp(167px, 23cqw, 224px);
+  min-height: 46px;
+  border: 1px solid #e0e5ea;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow:
+    0 3px 12px #14284408,
+    0 1px 3px #14284404;
+  padding: 0 6px 0 14px;
+  gap: 2px;
+}
+#sonora-paper .invitationStatus {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 11px;
+  text-align: left;
+  padding: 5px 0;
+  border-radius: 7px;
+}
+#sonora-paper .invitationStatus:disabled {
+  opacity: 1;
+  cursor: default;
+}
+#sonora-paper .invitationStatus > i {
+  display: block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  background: #2a986e;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #eaf7f1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #sonora-paper .waitingCard:not(.ready) .invitationStatus > i {
+    animation: vc-wait 2.3s ease-in-out infinite;
+  }
+}
+@keyframes vc-wait {
+  50% {
+    box-shadow: 0 0 0 6px #2a986e08;
+    opacity: 0.65;
+  }
+}
+#sonora-paper .invitationStatus > span {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+#sonora-paper .invitationStatus strong,
+#sonora-paper .invitationStatus small {
+  display: block;
+  font: 540 13px/1.28 var(--type);
+  color: #212731;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+#sonora-paper .invitationStatus small {
+  font-size: 11px;
+  font-weight: 400;
+  color: #687380;
+}
+#sonora-paper .waitingCard.ready {
+  border-color: #a8dcc7;
+  background: #f5fcf8;
+}
+#sonora-paper .waitingCard.ready small {
+  color: #147350;
+  font-weight: 550;
+}
+#sonora-paper .waitingCard.ready:hover {
+  border-color: #77c4a4;
+}
+#sonora-paper .cancelWait {
+  flex: none;
+  width: 31px;
+  height: 31px;
+  color: #78818d;
+  border-radius: 50%;
+}
+#sonora-paper .cancelWait svg {
+  height: 15px;
+  width: 15px;
+}
+#sonora-paper .cancelWait:hover {
+  color: #16181b;
+  background: #eef1f5;
+}
+#sonora-paper .createLiveDialog {
+  width: 426px;
+}
+#sonora-paper .liveForm {
+  display: grid;
+  gap: 19px;
+  margin-top: 20px;
+}
+#sonora-paper .pickBoard {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+#sonora-paper .pickBoard legend,
+#sonora-paper .invitationField > span {
+  display: block;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 490;
+  color: #56616f;
+  margin: 0 0 7px;
+}
+#sonora-paper .choiceGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#sonora-paper .choiceGrid label {
+  position: relative;
+  cursor: pointer;
+}
+#sonora-paper .choiceGrid input {
+  position: absolute;
+  opacity: 0;
+  margin: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+#sonora-paper .choiceGrid span {
+  display: block;
+  font-size: 13px;
+  padding: 6px 12px;
+  line-height: 1.4;
+  border: 1px solid #e1e5ea;
+  color: #4c525b;
+  border-radius: 40px;
+}
+#sonora-paper .choiceGrid label:hover span {
+  background: #f6f8fa;
+}
+#sonora-paper .choiceGrid :checked + span {
+  border-color: #25272a;
+  background: #25272a;
+  color: white;
+}
+#sonora-paper .choiceGrid :focus-visible + span {
+  outline: 2px solid #2875c4;
+  outline-offset: 2px;
+}
+#sonora-paper .liveForm input[type="text"] {
+  padding: 0 14px;
+  border-color: #e4e8ec;
+  background: #fafbfc;
+}
+#sonora-paper .liveForm input[type="text"]:focus {
+  outline: 0;
+  border-color: #b2c4d9;
+  box-shadow: 0 0 0 3px #a2c5ee1a;
+  background: #fff;
+}
+#sonora-paper .liveForm input::placeholder {
+  color: #929ba7;
+}
+#sonora-paper .dialogError {
+  font: 400 13px/1.4 var(--type);
+  color: #9e423c;
+}
+#sonora-paper .dialogError:empty {
+  display: none;
+}
+#sonora-paper .formFooter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #79838e;
+}
+#sonora-paper .formFooter button {
+  padding-inline: 20px;
+  min-width: 79px;
+}
+#sonora-paper .formFooter button:disabled {
+  background: #e5e8ec;
+  color: #7b838e;
+  cursor: default;
+}
+@container (max-width:780px) {
+  #sonora-paper .navigation .newLive {
+    font-size: 12.5px;
+    padding-inline: 11px;
+    gap: 3px;
+    height: 35px;
+    max-width: 36cqw;
+  }
+  #sonora-paper .waitingCard {
+    width: min(181px, 34cqw);
+    padding: 0 3px 0 11px;
+    border-radius: 14px;
+    min-height: 42px;
+  }
+  #sonora-paper .invitationStatus {
+    gap: 7px;
+  }
+  #sonora-paper .invitationStatus > i {
+    width: 6px;
+    height: 6px;
+  }
+  #sonora-paper .invitationStatus strong {
+    font-size: 12px;
+  }
+  #sonora-paper .invitationStatus small {
+    font-size: 10.5px;
+  }
+  #sonora-paper .liveActions .cancelWait {
+    width: 30px;
+    height: 34px;
+  }
+  #sonora-paper.hasInvitation .navRight {
+    margin-right: 8px;
+  }
+}
+@container (max-width:630px) {
+  #sonora-paper .liveName .details {
+    padding: 0 clamp(8px, 2.4cqw, 13px);
+    gap: 3px;
+  }
+  #sonora-paper .liveName .name {
+    font-size: clamp(11px, 3.1cqw, 13px);
+  }
+  #sonora-paper .liveName .pwave {
+    width: 43px;
+    height: 12px;
+  }
+  #sonora-paper .waitingCard {
+    width: min(177px, 35cqw);
+  }
+  #sonora-paper.hasInvitation .navRight {
+    display: none;
+  }
+  #sonora-paper .inPrivate .navLeft {
+    max-width: 36cqw;
+  }
+  #sonora-paper .newLive {
+    overflow: hidden;
+  }
+  #sonora-paper .navigation .newLive svg {
+    flex: none;
+  }
+}
+@container (max-width:450px) {
+  #sonora-paper .navigation .newLive {
+    font-size: 12px;
+    padding-inline: 9px;
+  }
+  #sonora-paper .waitingCard {
+    width: calc(50cqw - 52px);
+    min-width: 102px;
+  }
+  #sonora-paper .invitationStatus > i {
+    box-shadow: 0 0 0 2px #eaf7f1;
+  }
+  #sonora-paper .liveForm {
+    gap: 16px;
+  }
+  #sonora-paper .choiceGrid span {
+    font-size: 12.5px;
+    padding: 6px 10px;
+  }
+}
+@container (max-width:370px) {
+  #sonora-paper .navigation .newLive {
+    font-size: 11px;
+    gap: 2px;
+    padding-inline: 7px;
+  }
+  #sonora-paper .navigation .newLive svg {
+    width: 13px;
+    height: 13px;
+  }
+  #sonora-paper .invitationStatus {
+    gap: 5px;
+  }
+  #sonora-paper .waitingCard {
+    padding-left: 8px;
+    padding-right: 1px;
+  }
+}
