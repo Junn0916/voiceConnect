@@ -7,6 +7,8 @@ node_modules/
 *.log
 *.pem
 *.key
+.cloudflare/
+/deploy/public/
 
 # Local image generation requests and drafts
 /output/imagegen/

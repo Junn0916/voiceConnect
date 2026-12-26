@@ -15,6 +15,14 @@ npm start
 
 打开 [本机网站](http://127.0.0.1:49866/) 即可体验。用同一台电脑上的两个窗口可以测试 Live。也可以直接打开下载后的 [index.html](./index.html) 浏览帖子、试听预置对话。这些功能都无需 OpenAI 密钥。
 
+## 发布网站
+
+日常开发使用 `main`。确认版本后，把经过检查的提交合入 [`release`](https://github.com/Junn0916/voiceConnect/tree/release)。只有更新这个分支才会触发 [自动部署](https://github.com/Junn0916/voiceConnect/actions/workflows/deploy.yml)。
+
+GitHub Actions 运行 `npm test` 重新生成并检查首页，通过后将 `index.html` 和 `deploy/_headers` 发布到 Cloudflare 的 `voice-connect`，再核对[线上页面](https://voice.lunapaper.app/)与构建产物。正式站只提供静态网页，本机的 WebSocket 服务和配对工具不会上线。
+
+GitHub 的 `production` 环境只允许 `release` 分支部署。该环境的 `CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN` 只在发布步骤中使用。域名绑定由 Cloudflare 管理。回退版本时，在 `release` 上提交恢复改动，避免重新运行旧提交的部署。
+
 ## 浏览与发帖
 
 - 首页没有欢迎文字或欢迎语音。点击空白处或粒子球，话题卡片排到右边，板块留在粒子周围。
