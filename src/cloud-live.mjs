@@ -15,7 +15,18 @@ export function liveApi(client, identify) {
     if (result.error) throw result.error;
     return result.data;
   }
-  return { action, list };
+  async function relay(entry) {
+    const requested = Date.now();
+    const { data, error } = await client.functions.invoke("sonora-turn", {
+      body: { instance, ticket: entry.key, room: entry.subject.split(":")[1] },
+      signal: AbortSignal.timeout(25000),
+    });
+    if (error?.context?.status === 429) throw Error("relayLimit");
+    if (error || !Number.isInteger(data?.ttl) || data.ttl < 60 || data.ttl > 600)
+      throw Error("relayUnavailable");
+    return { config: relayConfig(data.iceServers), expires: requested + data.ttl * 1000 };
+  }
+  return { action, list, relay };
 }
 
 export function createCloudLobby(api, receive, inLobby) {
@@ -94,17 +105,86 @@ export function createCloudLobby(api, receive, inLobby) {
     if (active && (!event || (event.eventType === "DELETE" && event.old.key === active.entry.key))) pulse();
     load();
   }
-  return { send, changed, load };
+  return { send, changed, load, relay: api.relay };
+}
+
+// Never send a TURN credential to an arbitrary endpoint, even on a malformed response.
+export function relayConfig(servers) {
+  const valid = (url) => typeof url === "string" &&
+    /^turns?:turn\.cloudflare\.com:(?:80|443|3478|5349)\?transport=(?:tcp|udp)$/.test(url);
+  if (!Array.isArray(servers) || !servers.length ||
+      !servers.every((s) => typeof s?.username === "string" && s.username &&
+        typeof s.credential === "string" && s.credential &&
+        Array.isArray(s.urls) && s.urls.length && s.urls.every(valid))) throw Error("relayUnavailable");
+  return { iceServers: servers, iceTransportPolicy: "relay" };
+}
+
+export function relayCandidate(value) {
+  if (typeof value !== "string" || !/\styp relay(?: |$)/.test(value) || /[\r\n]/.test(value)) return "";
+  return value.replace(/ raddr \S+/g, " raddr 0.0.0.0").replace(/ rport \d+/g, " rport 0");
+}
+
+export function relayDescription({ type, sdp }) {
+  const lines = sdp.split(/\r?\n/).map((line) => {
+    if (line.startsWith("a=candidate:")) return relayCandidate(line);
+    if (line.startsWith("a=remote-candidates:")) return "";
+    return line;
+  });
+  return { type, sdp: lines.filter(Boolean).join("\r\n") + "\r\n" };
 }
 
 // WebRTC carries both voice tracks. Realtime Broadcast carries only negotiation messages.
-export function connectCloudPair(client, first, { subject, stream, onRemote, onState }) {
+export function connectCloudPair(client, first, { subject, stream, onRemote, onState, relay, renew }) {
   if (!subject?.startsWith("sonora-call:")) throw Error("Not a matched private room");
+  function configFor(lease) {
+    if (!Number.isFinite(lease?.expires) || lease.expires <= Date.now() + 15000) throw Error("relayUnavailable");
+    return relayConfig(lease.config?.iceServers);
+  }
+  const pc = new RTCPeerConnection(configFor(relay));
+  if (pc.getConfiguration().iceTransportPolicy !== "relay") {
+    pc.close();
+    throw Error("relayUnavailable");
+  }
   const channel = client.channel(subject, { config: { private: true, broadcast: { ack: true } } });
-  const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.cloudflare.com:3478" }] });
   const candidates = [];
   let closed = false, offered = false, connected = false, joined = false;
   let processing = Promise.resolve(), ready, deadline, disconnected;
+  let expiry, renewal, negotiating = false, generation = 0, remoteGeneration = -1;
+  // Renew well before the first allocation expires. Either peer can request a
+  // rotation but only the host offers, preventing simultaneous ICE restarts.
+  function arm(lease) {
+    clearTimeout(expiry);
+    clearTimeout(renewal);
+    const remaining = lease.expires - Date.now();
+    expiry = setTimeout(() => fail("relayUnavailable"), Math.max(0, remaining - 5000));
+    renewal = setTimeout(() => {
+      if (!connected || closed) return;
+      if (first) rotate().catch(() => fail("relayUnavailable"));
+      else send({ refresh: true, generation });
+    }, Math.max(10000, remaining - 120000));
+  }
+  async function replaceLease() {
+    try {
+      const next = await renew();
+      if (closed) return false;
+      pc.setConfiguration(configFor(next));
+      relay = next;
+      arm(next);
+      return true;
+    } catch (error) {
+      fail(error?.message === "relayLimit" ? "relayLimit" : "relayUnavailable");
+      return false;
+    }
+  }
+  async function rotate() {
+    if (closed || !connected || negotiating || !first) return;
+    negotiating = true;
+    if (!(await replaceLease())) return;
+    generation++;
+    await pc.setLocalDescription(await pc.createOffer({ iceRestart: true }));
+    deadline = setTimeout(() => fail("relayUnavailable"), 45000);
+    await send({ generation, description: relayDescription(pc.localDescription) });
+  }
   function send(payload) {
     if (!joined || closed) return;
     return channel.send({ type: "broadcast", event: "signal", payload })
@@ -118,6 +198,8 @@ export function connectCloudPair(client, first, { subject, stream, onRemote, onS
     clearInterval(ready);
     clearTimeout(deadline);
     clearTimeout(disconnected);
+    clearTimeout(expiry);
+    clearTimeout(renewal);
     pc.onicecandidate = pc.ontrack = pc.onconnectionstatechange = null;
     pc.close();
     stream.getTracks().forEach((track) => track.stop());
@@ -131,36 +213,60 @@ export function connectCloudPair(client, first, { subject, stream, onRemote, onS
   async function receive(data) {
     if (closed || !data) return;
     if (data.bye) { fail("ended"); return; }
+    if (data.refresh && first && data.generation === generation && relay.expires - Date.now() < 300000)
+      return rotate();
     if (data.ready && first && !offered) {
       offered = true;
       onState("connecting");
       await pc.setLocalDescription(await pc.createOffer());
-      await send({ description: pc.localDescription });
-    } else if (data.description && !pc.remoteDescription &&
+      await send({ generation, description: relayDescription(pc.localDescription) });
+    } else if (data.description && Number.isInteger(data.generation) && data.generation === remoteGeneration + 1 &&
                data.description.type === (first ? "answer" : "offer")) {
-      onState("connecting");
-      await pc.setRemoteDescription(data.description);
-      while (candidates.length) await pc.addIceCandidate(candidates.shift());
+      if (first && data.generation !== generation) return;
+      if (!first && data.generation > 0) {
+        if (!connected || relay.expires - Date.now() > 300000) return;
+        if (!(await replaceLease())) return;
+        generation = data.generation;
+      }
+      if (!connected) onState("connecting");
+      await pc.setRemoteDescription(relayDescription(data.description));
+      remoteGeneration = data.generation;
+      while (candidates.length) {
+        const queued = candidates.shift();
+        if (queued.generation === remoteGeneration) await pc.addIceCandidate(queued.ice);
+      }
       if (!first) {
         await pc.setLocalDescription(await pc.createAnswer());
-        await send({ description: pc.localDescription });
+        await send({ generation, description: relayDescription(pc.localDescription) });
+      } else if (negotiating) {
+        clearTimeout(deadline);
+        negotiating = false;
       }
-    } else if (data.ice) {
-      if (pc.remoteDescription) await pc.addIceCandidate(data.ice);
-      else if (candidates.length < 64) candidates.push(data.ice);
+    } else if (data.ice && relayCandidate(data.ice.candidate)) {
+      if (pc.remoteDescription && data.generation === remoteGeneration) await pc.addIceCandidate(data.ice);
+      else if (data.generation === remoteGeneration + 1 && candidates.length < 64) candidates.push(data);
     }
   }
-  pc.ontrack = ({ track }) => {
-    if (!closed && track.kind === "audio") onRemote(new MediaStream([track]));
+  pc.ontrack = ({ track, receiver }) => {
+    if (closed || track.kind !== "audio") return;
+    // Ask for conversational playout. The browser still adapts to network jitter.
+    try {
+      if (receiver && "jitterBufferTarget" in receiver) receiver.jitterBufferTarget = 0;
+    } catch {}
+    onRemote(new MediaStream([track]));
   };
-  pc.onicecandidate = ({ candidate }) => { if (candidate) send({ ice: candidate.toJSON() }); };
+  pc.onicecandidate = ({ candidate }) => {
+    if (candidate?.type !== "relay") return;
+    const safe = relayCandidate(candidate.candidate);
+    if (safe) send({ generation, ice: { ...candidate.toJSON(), candidate: safe } });
+  };
   pc.onconnectionstatechange = () => {
     if (closed) return;
     const state = pc.connectionState;
     if (state === "connected") {
       connected = true;
       clearInterval(ready);
-      clearTimeout(deadline);
+      if (!negotiating) clearTimeout(deadline);
       clearTimeout(disconnected);
       onState("connected");
     } else if (state === "failed") fail();
@@ -170,7 +276,17 @@ export function connectCloudPair(client, first, { subject, stream, onRemote, onS
       disconnected = setTimeout(() => fail("ended"), 12000);
     }
   };
-  for (const track of stream.getAudioTracks()) pc.addTrack(track, stream);
+  const audio = stream.getAudioTracks().map((track) => ({ track, sender: pc.addTrack(track, stream) }));
+  let switching = Promise.resolve();
+  function mute(muted) {
+    // Disable capture immediately in the caller and detach the outgoing RTP
+    // source here. Serialize quick toggles so a late promise cannot unmute.
+    switching = switching.then(async () => {
+      if (closed) return;
+      await Promise.all(audio.map(({ sender, track }) => sender.replaceTrack(muted ? null : track)));
+    }).catch(() => fail());
+  }
+  arm(relay);
   deadline = setTimeout(fail, 120000);
   channel.on("broadcast", { event: "signal" }, ({ payload }) => {
     processing = processing.then(() => receive(payload)).catch(() => fail());
@@ -188,5 +304,15 @@ export function connectCloudPair(client, first, { subject, stream, onRemote, onS
       ready = setInterval(() => { if (!pc.remoteDescription) send({ ready: true }); }, 1800);
     }
   });
-  return { close, sendFrame() {}, get mode() { return connected ? "direct" : ""; } };
+  return {
+    close, mute, sendFrame() {},
+    get mode() { return connected ? "relay" : ""; },
+    get renewalCount() { return Math.max(0, remoteGeneration); },
+    async routeTypes() {
+      const stats = await pc.getStats();
+      const transport = [...stats.values()].find((s) => s.type === "transport" && s.selectedCandidatePairId);
+      const pair = stats.get(transport?.selectedCandidatePairId);
+      return [stats.get(pair?.localCandidateId)?.candidateType, stats.get(pair?.remoteCandidateId)?.candidateType];
+    },
+  };
 }

@@ -7,9 +7,10 @@
     "start": "node serve.mjs",
     "personal": "node personal.mjs",
     "personal:demo": "node personal.mjs --demo",
-    "test": "node build.mjs && node scripts/check.mjs && node scripts/test-turns.mjs && node scripts/test-pairs.mjs && node scripts/test-invitations.mjs && node scripts/test-personal.mjs && node scripts/test-direct.mjs && node scripts/test-cloud.mjs",
+    "test": "node build.mjs && node scripts/check.mjs && node scripts/test-turns.mjs && node scripts/test-pairs.mjs && node scripts/test-invitations.mjs && node scripts/test-personal.mjs && node scripts/test-direct.mjs && node scripts/test-cloud.mjs && node scripts/test-turn-relay.mjs",
     "test:audio": "node scripts/test-duplex.mjs",
-    "test:audio:cloud": "node scripts/test-duplex.mjs --cloud"
+    "test:audio:cloud": "node scripts/test-duplex.mjs --cloud",
+    "test:audio:renew": "node scripts/test-duplex.mjs --cloud --renew"
   },
   "dependencies": {
     "@breezystack/lamejs": "1.2.7",

@@ -41,8 +41,16 @@ async function makePair(show) {
     if (!joined.guest || !host.entry.subject || joined.entry.subject !== host.entry.subject)
       throw Error("Matching failed");
     show("Supabase matched two anonymous users");
+    const firstLease = [true, true];
     return {
       subject: host.entry.subject,
+      async relay(k) {
+        const lease = await api[k].relay(host.entry);
+        // Advance the first renewal locally without modifying Cloudflare's TTL.
+        if (renewTest && firstLease[k]) lease.expires = Date.now() + 145000;
+        firstLease[k] = false;
+        return lease;
+      },
       connect: (k, options) => connectCloudPair(clients[k], k === 0, options),
       close,
     };
@@ -87,32 +95,66 @@ const test = async function () {
     osc.start(start);
     osc.stop(start + length);
   }
-  function run() {
+  async function run() {
     if (started || !sessions.every((s) => s.state === "connected") || sessions.length < 2) return;
     started = true;
     show("Audio path: " + sessions[0].route);
+    if (renewTest) {
+      show("Waiting for credential renewal");
+      const until = Date.now() + 52000;
+      while (!sessions.every((s) => s.renewalCount > 0) && Date.now() < until)
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      if (!sessions.every((s) => s.renewalCount > 0)) {
+        show("FAIL | renewal timed out");
+        sessions.forEach((s) => s.close());
+        await pair.close();
+        await ctx.close();
+        button.disabled = false;
+        return;
+      }
+      show("Both peers renewed their own TURN credentials");
+      await new Promise((resolve) => setTimeout(resolve, 2200));
+    }
     const t = ctx.currentTime + 0.36;
-    for (const [sender, delay, length] of [
+    // Keep the original fast-interruption test. The longer case leaves 600 ms
+    // of overlap per handoff, so we can measure relay delay independently.
+    const sustained = config && !briefTest;
+    const scenario = sustained ? [
+      [0, 0, 1.5],
+      [1, 0.9, 1.5],
+      [0, 1.8, 1.5],
+      [1, 2.7, 1.5],
+    ] : [
       [0, 0, 0.85],
       [1, 0.52, 0.86],
       [0, 1.15, 0.94],
       [1, 1.72, 0.9],
-    ]) {
+    ];
+    for (const [sender, delay, length] of scenario) {
       ping(tracks[sender], t + delay, length, sender ? 544 : 364);
     }
     setTimeout(() => {
       if (finished) return;
       sessions[0].muteMic(true);
       ping(tracks[0], ctx.currentTime + 0.15, 0.4, 370);
-    }, 3650);
-    setTimeout(() => {
+    }, sustained ? 5500 : 3650);
+    setTimeout(async () => {
       finished = true;
+      const routes = config ? await Promise.all(sessions.map((s) => s.routeTypes())) : [];
+      const privateRoute = !config || (routes.length === 2 && routes.every(
+        (types) => types?.length === 2 && types.every((type) => type === "relay")));
+      if (config) show("Selected ICE candidate types " + JSON.stringify(routes));
       const order = r.map((rows) => rows.map((row) => row.who).join(""));
+      if (order.every((s) => s === "ABAB")) {
+        const latency = scenario.map(([sender], i) =>
+          Math.round(r[1 - sender][i].start - r[sender][i].start));
+        show("Remote minus local onset (ms) " + latency.join(", "));
+      }
       for (const rows of r)
         show(rows.map((a) => a.who + " " + a.start.toFixed(0) + "–" + a.last.toFixed(0)).join(" / "));
       const overlap = r.every((rows) => rows.slice(1).every((b, i) => b.start < rows[i].last));
       const ok =
-        overlap && order.every((s) => s === "ABAB") && r.every((rows) => rows.every((row) => row.done));
+        privateRoute && overlap && order.every((s) => s === "ABAB") && r.every((rows) => rows.every((row) => row.done));
       show(
         (ok ? "PASS" : "FAIL") +
           " | " +
@@ -126,7 +168,7 @@ const test = async function () {
       pair.close();
       ctx.close();
       button.disabled = false;
-    }, 5200);
+    }, sustained ? 7200 : 5200);
   }
   for (let k = 0; k < 2; k++) {
     const out = ctx.createMediaStreamDestination();
@@ -137,6 +179,7 @@ const test = async function () {
       earMuted: true,
       micMuted: false,
       subject: pair.subject,
+      prepareRelay: pair.relay ? () => pair.relay(k) : undefined,
       connect: pair.connect ? (options) => pair.connect(k, options) : connectLocalPair,
       openInput: async () => out.stream,
       worklet: () => worklet,
@@ -169,14 +212,16 @@ const test = async function () {
       ctx.close();
       button.disabled = false;
     }
-  }, config ? 38000 : 12000);
+  }, config ? 65000 : 12000);
 };
 writeFileSync(
   doc,
   '<!doctype html><html lang="en"><meta charset="utf-8"><title>Sonora · Audio test</title><h1>' +
     (cloud ? "Supabase and WebRTC" : "Local duplex check") +
     '</h1><button>Test two synthetic tracks</button><pre>No microphone access</pre><script>' +
-    dependencies + "\n" + makePair.toString() + "\n" +
+    dependencies + "\nconst renewTest=" + (cloud && process.argv.includes("--renew")) + ";\n" +
+    "const briefTest=" + process.argv.includes("--brief") + ";\n" +
+    makePair.toString() + "\n" +
     ["turns", "voice-session", "rtc"].map(read).join("\n") +
     "\nconst code=" +
     JSON.stringify(read("capture-worklet")) +

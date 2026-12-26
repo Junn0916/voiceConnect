@@ -56,13 +56,22 @@ GitHub 的 `production` 环境只允许 `release` 分支部署。该环境的 `C
 - 进入 Live 后点右上角「＋ 新建 Live」。从热门进入时选择板块和标题，进入电影、书籍或动漫板块后只填作品名。也可在示例对话中直接用该话题新建 Live。创建后自己的邀请只显示在右上角，回首页、看帖子、切换板块、试听其他卡片都可以继续等。点叉可撤销。异常断线时，邀请在最后一次续期 90 秒后失效，过期记录由每 5 分钟运行的清理任务移除。直接打开 HTML 文件时只能预览界面。
 - 用另一个匿名身份进入热门或对应板块，点击带绿色 Live 标识的邀请。首位加入后公开邀请撤下，发起人点右上角「进入房间」即可进入。双方各自点「接通」并允许麦克风后可以持续通话。自己静音停止发送声音，扬声器静音只影响自己听到的声音。离开房间后配对结束。用同一个物理麦克风测试可能收到两份相同的声音，建议用独立耳机与输入设备。
 - 声音按两条独立音轨归属。网页以 20 毫秒为单位检测有声段。另一端开口会立即创建新气泡，之前的发言仍能继续。说话停下后可以回放，离开房间释放录音。此方案按连接端区分人声，同一麦克风内多人混说、回声或背景噪声可能造成误分。极接近的开口时间在两端可能顺序不同。
-- Supabase 只参与公开邀请、私有配对和 WebRTC 信令。两端通过私有 Realtime 频道协商实时连接，通话音频不上传 Supabase。直连时对方可能获知你的 IP 地址。使用 Cloudflare 的公共 STUN 服务，无 TURN 中继，部分受限网络之间可能无法接通。双方语音只在会话中供回放，不自动翻译。
+- 在线通话默认开启隐私模式。Live 只交换中继候选地址，双方通过 Cloudflare TURN 通话。Supabase 处理公开邀请、配对、信令和临时中继凭证，不保存通话音频。双方各自点「接通」后先验证中继再申请麦克风。凭证无效、无法核对流量或达到限额时停止，不自动直连。通话对方看不到由 WebRTC 暴露的本机 IP，网络服务提供方仍可看到连接信息。
 - 本机调试可在两个窗口打开 [本机 Live 模式](http://127.0.0.1:49866/?local-live)。此时 Live 配对和备用音频转发使用本机 WebSocket。该选项只切换 Live，公开论坛仍连接 Supabase。
 - `src/live-pages.js` 负责话题分组与翻页。`src/invitations.js` 控制新建和等待卡。`src/cloud-live.mjs` 管理云端邀请和语音连接。`invitations.mjs` 只管理本机测试邀请。`src/live.js` 控制卡片、聊天和音频回放。`src/turns.js` 判断发言开始和结束，`src/voice-session.js` 处理分轨，`src/rtc.js` 和 `serve.mjs` 负责配对及传输。`src/live-content.json` 与 `assets/voices/live/` 保存电影和扩展话题的 176 段录音与预置译文。
 
 ## 双人 Live 的翻译计划
 
 根据 [OpenAI 实时翻译指南](https://developers.openai.com/api/docs/guides/realtime-translation)，两人需要双向翻译时，可为每个翻译方向保持一条独立的流。应在双方同意云端处理后接入，使用临时凭据。原声走现有即时播放路径，翻译字幕按说话端、发言编号和时间范围归入气泡，避免抢话时给错人。字幕可以先显示未定稿的部分，再在语义明确后更新。不要等待气泡结束再开始翻译。分别记录原声到达、首段有意义的译文、首段译音的中位数和第 95 百分位延迟。目前双人 Live 仅传送原声。
+
+## Cloudflare TURN 与限额
+
+- 保持 Supabase 匿名登录和私有频道开启。数据库迁移包含 `sonora_turn_limits`。用 Supabase CLI 单独部署 `supabase functions deploy sonora-turn --use-api`，保留用户 JWT 校验。函数不随前端分支部署。先确认 Supabase CLI 关联到正确的项目。
+- 只在 Edge Function Secrets 保存 `SONORA_TURN_KEY_ID`、`SONORA_TURN_KEY_TOKEN`、`SONORA_CF_ACCOUNT_ID` 和 `SONORA_CF_ANALYTICS_TOKEN`。后者只需目标账号的 Account Analytics Read 权限。轮换失效密钥时更新后端，避免在前端或 GitHub Actions 中存储这些值。
+- `sonora-turn` 核验当前登录身份、标签页、邀请及未过期房间。浏览器只得到 10 分钟的临时凭证，正常通话约第 8 分钟开始续期并重新协商 ICE。Supabase 的私有频道只传输协商消息。中继凭证不发给通话对方。
+- 账号 TURN 和 SFU 最近 24 小时出站流量合计达到 20 GB 即暂停签发。数据库还限制全站 24 小时内 500 次、10 分钟内 30 次、单个匿名身份 10 分钟内 5 次。每次申请先占名额，计量或签发失败仍占名额，过期记录每小时清理。可在隔离测试环境执行 `supabase/tests/turn_limits.sql` 验证，脚本最后回滚测试事务。
+- [Cloudflare Realtime 价格](https://developers.cloudflare.com/realtime/sfu/platform/pricing/)按共享用量计算。当前订阅每月共享 1,000 GB，超出每 GB 0.05 美元。站内阈值用于降低超额风险。Cloudflare 统计有延迟，已签发的凭证在过期前仍可用，MoQ 和其他项目也可能消耗共享额度，无法承诺账单为零。
+- 使用 `npm run test:audio:renew` 对两个测试账号模拟提前续期，观察换证后的发送与接收路径。加 `-- --brief` 可测试短间隔插话。云端测试使用实际 TURN 流量和签发名额。
 
 ## 额度与捐赠
 
@@ -87,7 +96,7 @@ API 进度条显示全站的演示余额，默认 200 美元。启动本机站�
 
 ## 维护
 
-运行 `npm test` 重新构建并检查语言、板块、整页切换、邀请撤回、同时加入、音频、打断顺序、静音、房间隔离、本机配对、超时和离线翻译协议。运行 `npm run test:audio` 后打开终端显示的临时地址，可以用两条合成音轨测试双向传输，不需要真实麦克风。要测试 Supabase 配对和 WebRTC 直连，运行 `npm run test:audio:cloud` 并在临时网页点击测试。云端测试会创建两个匿名测试用户，结束时退出会话，后台用户记录仍需清理。
+运行 `npm test` 重新构建并检查语言、板块、整页切换、邀请撤回、同时加入、音频、打断顺序、静音、房间隔离、本机配对、超时和离线翻译协议。运行 `npm run test:audio` 后打开终端显示的临时地址，可以用两条合成音轨测试双向传输，不需要真实麦克风。要测试 Supabase 配对和 Cloudflare TURN 中继，运行 `npm run test:audio:cloud` 并在临时网页点击测试。云端测试会创建两个匿名测试用户，结束时退出会话，后台用户记录仍需清理。
 
 - `src/forum.mjs` 封装匿名登录、音频上传、按需播放和投票。`src/forum-sync.js` 合并远端帖子、示例回复和个人状态。
 - `src/voice.js` 管理粒子、帖子、声音与录音。`src/boards.js` 管理板块和转场。`src/preferences.js`、`src/language-menu.js` 和 `src/navigation.js` 处理语言、额度和捐赠。

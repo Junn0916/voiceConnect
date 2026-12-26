@@ -7,6 +7,7 @@ function createDuplex({
   finishMessage,
   subject,
   connect = connectLocalPair,
+  prepareRelay,
   worklet,
   micMuted,
   earMuted,
@@ -38,7 +39,7 @@ function createDuplex({
   });
   function setState(next) {
     if (ended) return;
-    if (next === "ended" || next === "noMic" || next === "pairError") {
+    if (["ended", "noMic", "pairError", "relayLimit", "relayUnavailable"].includes(next)) {
       close();
       notify(next);
       return;
@@ -116,6 +117,7 @@ function createDuplex({
   function muteMic(flag) {
     micOff = flag;
     local?.getAudioTracks().forEach((t) => (t.enabled = !micOff));
+    link?.mute?.(micOff);
     if (micOff) {
       levels.mine = 0;
       tracker.close("mine");
@@ -147,6 +149,18 @@ function createDuplex({
     levels.mine = levels.other = 0;
   }
   async function start() {
+    let relay;
+    if (prepareRelay) {
+      setState("checkingRelay");
+      try {
+        relay = await prepareRelay();
+        if (ended) return;
+        setState("permission");
+      } catch (e) {
+        setState(e?.message === "relayLimit" ? "relayLimit" : "relayUnavailable");
+        return;
+      }
+    }
     try {
       await worklet();
       if (ended) return;
@@ -166,7 +180,9 @@ function createDuplex({
       streamNode = ctx.createMediaStreamSource(local);
       listen("mine", streamNode);
       setState("waiting");
-      link = connect({ subject, stream: local, onFrame, onRemote: remote, onState: setState });
+      link = connect({ subject, stream: local, onFrame, onRemote: remote, onState: setState,
+        relay, renew: prepareRelay });
+      if (micOff) link.mute?.(true);
     } catch {
       setState(local ? "pairError" : "noMic");
     }
@@ -177,6 +193,8 @@ function createDuplex({
     muteEar,
     levels,
     close,
+    get renewalCount() { return link?.renewalCount ?? 0; },
+    routeTypes: () => link?.routeTypes?.(),
     get state() {
       return state;
     },

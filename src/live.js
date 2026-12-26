@@ -478,13 +478,13 @@ const privateLive = (() => {
     demoKey.hidden = !!call || !!selected?.key;
     setAccessible(demoKey, msg(playingDemo ? "repeatChat" : "examplePair"));
     status.textContent = callState ? msg(callState) : "";
-    note.textContent = selected?.key ? msg(cloudLobby ? "directNote" : "roomNote") : lobbyMessage();
+    note.textContent = selected?.key ? msg(cloudLobby ? "relayNote" : "roomNote") : lobbyMessage();
   }
   function localize() {
     syncPin();
     if (view === "lobby" && (mine || offers.length)) refreshOffers();
     if (!active()) return;
-    $(".privateMode span").textContent = msg("privateLabel");
+    $(".privateMode span").textContent = msg(cloudLobby && selected?.key ? "relayPrivate" : "privateLabel");
     $(".back span").textContent = view === "room" ? msg("leave") : scopeLabel();
     liveBack.setAttribute("aria-label", $(".back span").textContent);
     lobby.setAttribute("aria-label", scopeLabel() + " Live");
@@ -889,19 +889,21 @@ const privateLive = (() => {
     if (view !== "room" || !available || call) return;
     stopDemo();
     resetLog();
-    callState = "permission";
+    callState = cloudLobby ? "checkingRelay" : "permission";
     const ticket = myRoom;
+    const entry = selected;
     call = createDuplex({
       ctx: context(),
       worklet,
-      subject: selected.subject,
-      connect: cloudLobby ? (options) => connectCloudPair(backend, selected.first, options) : connectLocalPair,
+      subject: entry.subject,
+      prepareRelay: cloudLobby ? () => cloudLobby.relay(entry) : undefined,
+      connect: cloudLobby ? (options) => connectCloudPair(backend, entry.first, options) : connectLocalPair,
       micMuted: micOff,
       earMuted: earOff,
       notify(status) {
         if (ticket !== myRoom) return;
         callState = status;
-        if (["ended", "pairError", "noMic"].includes(status)) call = null;
+        if (["ended", "pairError", "noMic", "relayLimit", "relayUnavailable"].includes(status)) call = null;
         if (cloudLobby && status === "ended" && view === "room") {
           backFromLive();
           return;

@@ -1,0 +1,4 @@
+[functions.sonora-turn]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/sonora-turn/index.ts"
