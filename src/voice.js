@@ -14,6 +14,16 @@
     target = $(".orbTarget"),
     note = $(".endNote");
   const localMode = __LOCAL__;
+  __FORUM_API__
+  __CLOUD_LIVE__
+  const forumConfig = __FORUM_CONFIG__;
+  const connectedSite = localMode && ["http:", "https:"].includes(location.protocol) &&
+    ["127.0.0.1", "localhost", "voice.lunapaper.app"].includes(location.hostname);
+  const backend = connectedSite ? supabase.createClient(forumConfig.url, forumConfig.publishableKey, {
+    auth: { detectSessionInUrl: false },
+  }) : null;
+  const forum = backend ? createForum(backend) : null;
+  let publishing = false;
   const packs = __SAMPLES__,
     profiles = __STATS__,
     translations = __LINES__;
@@ -36,7 +46,13 @@
   const msg = (id, count = "") => copy[id][langKeys.indexOf(locale)].replace("{n}", String(count));
   const lines = translations[locale],
     stats = { ...profiles };
-  const age = (p) => (p.mine ? msg("justNow") : msg("minutes", p.minutes));
+  const age = (p) => {
+    if (!p.createdAt) return p.mine ? msg("justNow") : msg("minutes", p.minutes);
+    const elapsed = Date.now() - Date.parse(p.createdAt);
+    if (elapsed < 60000) return msg("justNow");
+    if (elapsed < 3600000) return msg("minutes", Math.floor(elapsed / 60000));
+    return new Date(p.createdAt).toLocaleString(languages[locale].tag, { dateStyle: "short", timeStyle: "short" });
+  };
   const { sin, cos, abs, sqrt, round, min, max, floor, exp, pow, PI } = Math,
     TAU = PI * 2;
   const clamp = (x, a = 0, b = 1) => max(a, min(b, x)),
@@ -472,13 +488,14 @@
     flyFrom = flat;
     flightDuration = 1.63;
     setDeckDetails();
-    note.textContent = msg("demo");
+    note.textContent = forumSync?.message() ?? msg("demo");
     measure();
   }
   function gather() {
     if (view !== "home") return;
     halt();
     view = "list";
+    forumSync?.resume();
     flightStart = now();
     flyFrom = flat;
     flightDuration = 2.14;
@@ -508,6 +525,10 @@
     halt();
     selectedTopic = null;
     view = "list";
+    if (forum) {
+      updateFeed();
+      forumSync.schedule();
+    }
     flat = flyFrom = 1;
     flightStart = -20;
     header.hidden = deck.hidden = false;
@@ -583,6 +604,12 @@
     if (files.has(id)) return files.get(id);
     const memoKey = id;
     if (memo.has(memoKey)) return memo.get(memoKey);
+    if (forum && !Object.hasOwn(packs, id)) {
+      const clip = await forum.download(id);
+      const buffer = await context().decodeAudioData(await clip.arrayBuffer());
+      memo.set(id, buffer);
+      return buffer;
+    }
     let raw = atob(packs[id]),
       bytes = new Uint8Array(raw.length);
     for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
@@ -700,6 +727,7 @@
     const fn = playFinish;
     stopAudio();
     if (fn) fn();
+    forumSync?.resume();
     pulse();
   }
   function toggleClip(id, row) {
@@ -1227,9 +1255,18 @@
     const a = button(bar, "tiny", "up", "", () => vote(1), msg("up")),
       total = el(bar, "span", "", String(m.score + m.vote)),
       d = button(bar, "tiny", "down", "", () => vote(-1), msg("down"));
-    function vote(val) {
-      m.vote = m.vote === val ? 0 : val;
-      sync();
+    async function vote(val) {
+      const next = m.vote === val ? 0 : val;
+      a.disabled = d.disabled = true;
+      try {
+        if (forum) await forumSync.vote(m, next);
+        else m.vote = next;
+        sync();
+      } catch {
+        note.textContent = msg("forumFailed");
+      } finally {
+        a.disabled = d.disabled = false;
+      }
     }
     function sync() {
       total.textContent = String(m.score + m.vote);
@@ -1388,7 +1425,8 @@
     }
     el(bar, "div", "subtle", current().sub + " · " + age(current().posts[0]));
     el(body, "h2", "", current().title);
-    note.textContent = msg("session");
+    note.textContent = forumSync?.message() ?? msg("session");
+    forumSync?.resume();
     showDiscussion(play);
     if (narrow) scene.style.height = "auto";
     measure();
@@ -1418,7 +1456,7 @@
     body.replaceChildren();
     const form = el(body, "div", "editor"),
       title = el(form, "h2");
-    let sub, headingInput, topic, communityLabel, titleLabel;
+    let sub, headingInput, topic, communityLabel, titleLabel, recordingId;
     if (creation) {
       const s = el(form, "label");
       communityLabel = el(s, "span");
@@ -1485,12 +1523,13 @@
       if (recBtn) titleBtn(recBtn, busy ? "stop" : "mic", msg(busy ? "stop" : newBuf ? "redo" : "record"));
       if (newBuf && !busy) wave(cv, "take");
       if (!newBuf && !busy) cv.getContext("2d").clearRect(0, 0, cv.width, cv.height);
-      post.disabled = busy;
+      post.disabled = busy || publishing;
       fitHeight();
     }
     function ready(b) {
       clearTimeout(timer);
       stopAudio();
+      recordingId = null;
       newBuf = b;
       files.set("take", b);
       stats.take = profile(b);
@@ -1515,6 +1554,7 @@
         if (req === recSession) signal("fileSize");
       }
     };
+    const notice = forum ? el(form, "div", "subtle publishNotice") : null;
     const foot = el(form, "div", "foot");
     const cancel = () => {
       if (creation) toList();
@@ -1523,7 +1563,8 @@
         showGroup(false);
       }
     };
-    const post = button(foot, "pill", "", "", () => {
+    const post = button(foot, "pill", "", "", async () => {
+      if (publishing) return;
       if (creation && (!sub.value.trim() || !headingInput.value.trim())) {
         signal("missing");
         return;
@@ -1532,35 +1573,60 @@
         signal("needAudio");
         return;
       }
-      const id = "local-" + files.size + "-" + round(now() * 1000);
+      const community = creation ? sub.value.trim() : null;
+      const known = creation ? boardIcons.findIndex((_, i) =>
+        langKeys.some((k) => boardName(i, k).toLowerCase() === community.toLowerCase()),
+      ) : -1;
+      const board = known < 0 ? null : known;
+      const id = forum ? (recordingId ??= crypto.randomUUID()) : "local-" + files.size + "-" + round(now() * 1000);
+      const heading = creation ? headingInput.value.trim() : null;
+      if (forum) {
+        const record = {
+          id, board, community, title: heading, parent_id: creation ? null : current().posts[parent].id,
+          duration_ms: Math.max(1, Math.round(newBuf.duration * 1000)), wave: stats.take[1],
+        };
+        stopAudio();
+        publishing = true;
+        const controls = [sub, headingInput, preview, recBtn, choose, cancelButton, $(".back")].filter(Boolean);
+        for (const control of controls) control.disabled = true;
+        signal("publishing");
+        try {
+          await forum.publish(record, await speechMp3(newBuf, lamejs.Mp3Encoder));
+          forumSync.published();
+        } catch {
+          statusKey = "forumFailed";
+          return;
+        } finally {
+          publishing = false;
+          for (const control of controls) control.disabled = false;
+          if (statusKey === "forumFailed") signal(statusKey);
+        }
+      }
       files.set(id, newBuf);
       stats[id] = stats.take;
       const sample = {
         id,
+        cloud: !!forum,
+        createdAt: new Date().toISOString(),
         parent,
         txt: "",
         mine: true,
-        owner: creation,
+        owner: creation || !!current()?.posts[0].mine,
         vote: 0,
         score: 1,
         fold: false,
         caption: null,
       };
       if (creation) {
-        const community = sub.value.trim();
-        const known = boardIcons.findIndex((_, i) =>
-          langKeys.some((k) => boardName(i, k).toLowerCase() === community.toLowerCase()),
-        );
-        const board = known < 0 ? null : known;
         allGroups.unshift({
           board,
           sub: board === null ? community : boardName(board),
-          title: headingInput.value.trim(),
+          title: heading,
           posts: [sample],
         });
         topicSearch.clear();
         activeBoard = board;
-        updateFeed();
+        if (!forum) updateFeed();
         toList();
       } else {
         current().posts.push(sample);
@@ -1572,8 +1638,9 @@
     refreshEditor = () => {
       $(".back span").textContent = msg("cancel");
       $(".slogan").textContent = msg(creation ? "newThread" : "voiceReply");
-      $(".note").textContent = msg("localOnly");
-      note.textContent = msg("privacy");
+      $(".note").textContent = msg(forum ? "anon" : "localOnly");
+      if (notice) notice.textContent = msg("publishNotice");
+      note.textContent = forumSync?.message() ?? msg("privacy");
       title.textContent = msg(creation ? "createTitle" : "replyTitle");
       if (creation) {
         communityLabel.textContent = msg("community");
@@ -1589,7 +1656,7 @@
         headingInput.placeholder = msg("titleHint");
       } else topic.textContent = current().title;
       choose.textContent = msg("choose");
-      post.textContent = msg("send");
+      post.textContent = msg(forum ? "postPublic" : "send");
       cancelButton.textContent = msg("cancel");
       signal(statusKey);
     };
@@ -1599,6 +1666,7 @@
     enter(form);
   }
   function previous() {
+    if (publishing) return;
     if (privateLive.active()) return privateLive.back();
 
     if (view === "list" && activeBoard !== null) openBoard(null);
@@ -1658,10 +1726,12 @@
   __BOARDS__;
   __PRIVATE_LIVE__;
   __NAVIGATION__;
+  __FORUM_SYNC__
   navCopy();
   updateFeed();
   measure();
   pulse(90);
+  forumSync?.start();
   if (localMode && location.hash === "#personal-api") openPanel("personal");
   if (globalThis.Tweak) {
     const tr = new Tweak({ container: root, onChange: () => pulse(25) });

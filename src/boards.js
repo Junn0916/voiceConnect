@@ -41,7 +41,7 @@ function syncBoards() {
     target.disabled = activeBoard === null;
     target.classList.toggle("toHot", !target.disabled);
     $(".hotReturn", target).textContent = msg("topics");
-    note.textContent = msg("localDemo");
+    note.textContent = forumSync?.message() ?? msg("localDemo");
   }
 }
 function openBoard(id) {

@@ -1,7 +1,11 @@
 // The invitation belongs to this tab, independently of the current view.
 // This socket exchanges titles and room handles only. It never opens the mic.
-const inviteServer =
-  localMode && document.documentElement.dataset.localPairs === "true" && !!window.WebSocket;
+const localPairs = localMode && document.documentElement.dataset.localPairs === "true" && !!window.WebSocket;
+const cloudLobby = forum && !(localPairs && new URLSearchParams(location.search).has("local-live"))
+  ? createCloudLobby(liveApi(backend, forum.identify), receiveOffer, () => view === "lobby")
+  : null;
+const inviteServer = !!cloudLobby || localPairs;
+const lobbyMessage = () => msg(cloudLobby ? "cloudLive" : "demoLive");
 const actions = $(".liveActions"),
   addLive = $(".newLive"),
   newDialog = $(".createLiveDialog");
@@ -77,6 +81,10 @@ pinMain.addEventListener("click", () => {
   if (matched) enterMatch(anchorCenter(pin));
 });
 function sendOffer(data) {
+  if (cloudLobby) {
+    cloudLobby.send(data);
+    return true;
+  }
   if (socket?.readyState !== WebSocket.OPEN) return false;
   socket.send(JSON.stringify(data));
   return true;
@@ -84,7 +92,7 @@ function sendOffer(data) {
 function cancelInvitation() {
   if (inviteServer && (mine || joining || pendingOffer)) sendOffer({ type: "cancel" });
   mine = matched = joining = pendingOffer = null;
-  if (view === "lobby") note.textContent = msg("demoLive");
+  if (view === "lobby") note.textContent = lobbyMessage();
   refreshOffers();
   syncPin();
   if (view === "room") refreshControls();
@@ -122,39 +130,18 @@ function offerCreated(entry) {
   if (newDialog.open) newDialog.close();
   if (view === "room" && !selected.key && entry.sample === selected.subject) backFromLive();
   if (view === "lobby" && searchActive) resetSearch();
-  if (view === "lobby") note.textContent = msg("demoLive");
+  if (view === "lobby") note.textContent = lobbyMessage();
   refreshOffers();
   syncPin();
   if (view === "room") refreshControls();
   if (motion()) enter(pin, -6, 0, 295);
 }
 function connectOffers() {
-  if (!inviteServer || leavingPage || socket) return;
+  if (cloudLobby || !inviteServer || leavingPage || socket) return;
   const url = new URL("/invites", location.href);
   url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
   socket = new WebSocket(url);
-  socket.addEventListener("message", (event) => {
-    const { type, entries, entry, guest } = JSON.parse(event.data);
-    if (type === "offers") {
-      offers = entries;
-      refreshOffers();
-    } else if (type === "waiting") {
-      if (pendingOffer) offerCreated(entry);
-    } else if (type === "matched") {
-      if (!mine && !joining && !pendingOffer) return;
-      const previous = joining;
-      mine = matched = entry;
-      joining = pendingOffer = null;
-      syncPin();
-      if (guest && (view === "lobby" || (view === "room" && selected.subject === entry.sample))) {
-        enterMatch(previous?.from || anchorCenter(pin));
-      } else {
-        if (view === "room") refreshControls();
-        if (motion()) enter(pin, -5, 0, 340);
-      }
-    } else if (type === "gone") offerStopped("inviteGone");
-    else if (type === "invalid" || type === "busy") offerStopped("pairError");
-  });
+  socket.addEventListener("message", (event) => receiveOffer(JSON.parse(event.data)));
   socket.addEventListener("close", () => {
     socket = null;
     offers = [];
@@ -162,6 +149,34 @@ function connectOffers() {
     refreshOffers();
     if (!leavingPage) reconnect = setTimeout(connectOffers, 2200);
   });
+}
+function receiveOffer({ type, entries, entry, guest }) {
+  if (leavingPage) return;
+  if (type === "unavailable") {
+    if (view === "lobby") note.textContent = msg("forumUnavailable");
+    return;
+  }
+  if (type === "offers") {
+    offers = entries;
+    refreshOffers();
+  } else if (type === "waiting") {
+    if (pendingOffer) offerCreated(entry);
+  } else if (type === "matched") {
+    if (!mine && !joining && !pendingOffer) return;
+    const previous = joining;
+    if (newDialog.open) newDialog.close();
+    entry.first = !guest;
+    mine = matched = entry;
+    joining = pendingOffer = null;
+    syncPin();
+    if (guest && (view === "lobby" || (view === "room" && selected.subject === entry.sample))) {
+      enterMatch(previous?.from || anchorCenter(pin));
+    } else {
+      if (view === "room") refreshControls();
+      if (motion()) enter(pin, -5, 0, 340);
+    }
+  } else if (type === "gone") offerStopped("inviteGone");
+  else if (type === "invalid" || type === "busy") offerStopped("pairError");
 }
 function postOffer(board, title, sample) {
   if (mine || joining || pendingOffer) return;
@@ -221,7 +236,7 @@ function newInvitation(prefill = "") {
   const error = el(form, "div", "dialogError");
   error.setAttribute("role", "alert");
   const footer = el(form, "div", "formFooter");
-  el(footer, "span", "", msg("privateLabel") + " · " + msg("localOnly"));
+  el(footer, "span", "", cloudLobby ? msg("publicInvite") : msg("privateLabel") + " · " + msg("localOnly"));
   const submit = button(footer, "pill", "", msg("createLive"));
   submit.type = "submit";
   submit.disabled = !input.value.trim();
@@ -239,6 +254,9 @@ function newInvitation(prefill = "") {
 addLive.addEventListener("click", () =>
   newInvitation(searchActive && searchBox.value.trim().length <= 48 ? searchBox.value.trim() : ""),
 );
+newDialog.addEventListener("close", () => {
+  if (cloudLobby && pendingOffer) cancelInvitation();
+});
 newDialog.addEventListener("click", (e) => {
   if (e.target !== newDialog) return;
   const r = newDialog.getBoundingClientRect();
@@ -247,6 +265,7 @@ newDialog.addEventListener("click", (e) => {
 });
 window.addEventListener("pagehide", () => {
   leavingPage = true;
+  if (cloudLobby) cancelInvitation();
   clearTimeout(reconnect);
   socket?.close();
 });

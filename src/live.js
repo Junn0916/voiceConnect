@@ -305,6 +305,7 @@ const privateLive = (() => {
   }
   function showLobby() {
     view = "lobby";
+    cloudLobby?.load();
     beginTravel(0.92);
     hoverReset();
     const anchor = !searchActive && selected && !selected.key ? selected : null;
@@ -421,8 +422,9 @@ const privateLive = (() => {
   });
   const available =
     localMode &&
-    document.documentElement.dataset.localPairs === "true" &&
+    inviteServer &&
     typeof WebSocket !== "undefined" &&
+    (!cloudLobby || !!window.RTCPeerConnection) &&
     !!navigator.mediaDevices?.getUserMedia &&
     !!window.AudioWorkletNode;
   const status = el(composer, "div", "callStatus");
@@ -434,7 +436,8 @@ const privateLive = (() => {
     refreshControls();
   });
   const connectKey = button(controls, "connectKey", "handset", "", () => {
-    if (call) endCall();
+    if (call && cloudLobby) backFromLive();
+    else if (call) endCall();
     else if (selected.key) startCall();
     else postOffer(selected.board, topicName(selected), selected.subject);
   });
@@ -475,7 +478,7 @@ const privateLive = (() => {
     demoKey.hidden = !!call || !!selected?.key;
     setAccessible(demoKey, msg(playingDemo ? "repeatChat" : "examplePair"));
     status.textContent = callState ? msg(callState) : "";
-    note.textContent = msg(call || selected?.key || callState === "ended" ? "roomNote" : "demoLive");
+    note.textContent = selected?.key ? msg(cloudLobby ? "directNote" : "roomNote") : lobbyMessage();
   }
   function localize() {
     syncPin();
@@ -489,7 +492,7 @@ const privateLive = (() => {
     syncControls();
     if (view === "lobby") {
       localizeSearch();
-      note.textContent = msg("demoLive");
+      note.textContent = lobbyMessage();
       return;
     }
     title.textContent = topicName(selected);
@@ -892,12 +895,17 @@ const privateLive = (() => {
       ctx: context(),
       worklet,
       subject: selected.subject,
+      connect: cloudLobby ? (options) => connectCloudPair(backend, selected.first, options) : connectLocalPair,
       micMuted: micOff,
       earMuted: earOff,
       notify(status) {
         if (ticket !== myRoom) return;
         callState = status;
         if (["ended", "pairError", "noMic"].includes(status)) call = null;
+        if (cloudLobby && status === "ended" && view === "room") {
+          backFromLive();
+          return;
+        }
         refreshControls();
         pulse(8);
       },
@@ -954,6 +962,7 @@ const privateLive = (() => {
   }
   return {
     active,
+    offersChanged: cloudLobby?.changed,
     open,
     layout,
     syncPin,

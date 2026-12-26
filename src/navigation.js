@@ -112,7 +112,7 @@ function navCopy() {
   root.lang = lang.tag;
   if (localMode) {
     document.documentElement.lang = lang.tag;
-    document.title = "Voice Connect · " + lang.motto;
+    document.title = "Sonora · " + lang.motto;
   }
   root.setAttribute("aria-label", msg("forum"));
   localizeMenu();
@@ -149,7 +149,7 @@ function navCopy() {
   landing.setAttribute("aria-label", msg("topics"));
   $(".create").textContent = "＋ " + msg("post");
   syncBoards();
-  if (view === "home") note.textContent = msg("demo");
+  if (view === "home") note.textContent = forumSync?.message() ?? msg("demo");
 }
 function changeLanguage(selection, remember) {
   preference = langKeys.includes(selection) ? selection : "auto";
@@ -182,7 +182,7 @@ function changeLanguage(selection, remember) {
     g.sub = translated[0];
     g.title = translated[1];
     g.posts.forEach((p, i) => {
-      if (!p.mine) p.txt = translated[i + 2];
+      if (!p.mine && !p.cloud) p.txt = translated[i + 2];
     });
   }
   navCopy();

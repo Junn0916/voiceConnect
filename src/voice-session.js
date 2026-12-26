@@ -6,6 +6,7 @@ function createDuplex({
   updateMessage,
   finishMessage,
   subject,
+  connect = connectLocalPair,
   worklet,
   micMuted,
   earMuted,
@@ -16,6 +17,7 @@ function createDuplex({
     local = null,
     streamNode = null,
     remoteNode = null,
+    receiver = null,
     remoteGain = null;
   let state = "permission",
     nextAudio = 0;
@@ -97,6 +99,12 @@ function createDuplex({
   }
   function remote(sound) {
     if (ended) return;
+    // Keep Chromium pulling the remote WebRTC audio into Web Audio. Only the
+    // gain node below is audible, so muting and playback still use one path.
+    receiver = new Audio();
+    receiver.muted = true;
+    receiver.srcObject = sound;
+    receiver.play().catch(() => {});
     remoteNode = ctx.createMediaStreamSource(sound);
     remoteGain = ctx.createGain();
     remoteGain.gain.value = earOff ? 0 : 1;
@@ -129,6 +137,11 @@ function createDuplex({
     }
     streamNode?.disconnect();
     remoteNode?.disconnect();
+    if (receiver) {
+      receiver.pause();
+      receiver.srcObject = null;
+      receiver = null;
+    }
     remoteGain?.disconnect();
     tracker.close();
     levels.mine = levels.other = 0;
@@ -153,7 +166,7 @@ function createDuplex({
       streamNode = ctx.createMediaStreamSource(local);
       listen("mine", streamNode);
       setState("waiting");
-      link = connectLocalPair({ subject, stream: local, onFrame, onRemote: remote, onState: setState });
+      link = connect({ subject, stream: local, onFrame, onRemote: remote, onState: setState });
     } catch {
       setState(local ? "pairError" : "noMic");
     }

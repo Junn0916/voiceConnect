@@ -114,6 +114,6 @@ export function createVoiceServer(indexFile = new URL("./index.html", import.met
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const server = createVoiceServer();
   server.listen(Number(process.argv[2] || 49866), "127.0.0.1", () =>
-    console.log("Voice Connect http://127.0.0.1:" + server.address().port + "/"),
+    console.log("Sonora http://127.0.0.1:" + server.address().port + "/"),
   );
 }

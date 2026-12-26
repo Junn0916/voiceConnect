@@ -1,5 +1,5 @@
 // A read-only illustration of the public API Keys workflow. Only the separate
-// platform link below the guide can leave Voice Connect. No account data here.
+// platform link below the guide can leave Sonora. No account data here.
 const platformKeys = "https://platform.openai.com/api-keys";
 function platformLink(parent, caption) {
   const link = el(parent, "a", "platformLink", caption + " ↗");
@@ -59,7 +59,7 @@ function keyGuide(parent) {
       );
       value.append(icon("check"));
     } else {
-      const name = el(scene, "div", "mockKeyName", "Voice Connect");
+      const name = el(scene, "div", "mockKeyName", "Sonora");
       name.append(icon("editKey"));
       el(scene, "strong", "mockFieldLabel", "Monthly spend limit");
       const radio = el(scene, "div", "mockOptions");

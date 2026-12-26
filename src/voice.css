@@ -1442,3 +1442,9 @@
     height: 14px;
   }
 }
+
+#sonora-paper .publishNotice {
+  line-height: 1.55;
+  font-size: 13px;
+  text-wrap: pretty;
+}

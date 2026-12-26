@@ -307,7 +307,7 @@ async function start() {
     process.exitCode = 1;
   });
   client.server.listen(49867, "127.0.0.1", () => {
-    console.log((demo ? "Offline demo" : "Voice Connect") + " · Pairing code (2 min): " + client.code);
+    console.log((demo ? "Offline demo" : "Sonora") + " · Pairing code (2 min): " + client.code);
     console.log("Keep this terminal open. Ctrl+C disconnects.");
   });
   process.once("SIGINT", client.close);

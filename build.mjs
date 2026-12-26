@@ -4,9 +4,21 @@ import { fileURLToPath } from "node:url";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const markURL = "data:image/png;base64," + read(join(root, "assets", "voice-connect.png")).toString("base64");
-const compactMark = '<img src="' + markURL + '" width="48" height="48" alt="Voice Connect">';
+const compactMark = '<img src="' + markURL + '" width="48" height="48" alt="Sonora">';
 const load = (...part) => read(join(root, ...part), "utf8");
 const data = (...part) => JSON.parse(load(...part));
+const forumConfig = data("src", "supabase.json");
+if (!/^sb_publishable_[\w-]+$/.test(forumConfig.publishableKey) ||
+    !/^https:\/\/[a-z]{20}\.supabase\.co$/.test(forumConfig.url)) throw Error("Expected a public Supabase client configuration");
+function vendor(name, ...path) {
+  // Preserve whitespace in the vendors' multiline JS strings across Git checkouts.
+  const code = load("node_modules", ...path).replace(/<\/script/gi, "<\\/script")
+    .replace(/[ \t]+$/gm, (spaces) => spaces.replaceAll(" ", "\\x20").replaceAll("\t", "\\t"));
+  return '<script data-package="' + name + '">\n' + code + '\n</script>\n';
+}
+const libraries =
+  vendor("@supabase/supabase-js", "@supabase", "supabase-js", "dist", "umd", "supabase.js") +
+  vendor("@breezystack/lamejs", "@breezystack", "lamejs", "dist", "lamejs.iife.js");
 const languages = data("src", "languages.json");
 const keys = Object.keys(languages);
 const topics = data("src", "topics.json");
@@ -85,6 +97,10 @@ function layout(inBrowser) {
     SAMPLES: packageClips(inBrowser),
   };
   const js = load("src", "voice.js")
+    .replace("__FORUM_CONFIG__", () => JSON.stringify(forumConfig))
+    .replace("__FORUM_API__", () => load("src", "forum.mjs").replace(/^export /gm, ""))
+    .replace("__CLOUD_LIVE__", () => load("src", "cloud-live.mjs").replace(/^export /gm, ""))
+    .replace("__FORUM_SYNC__", () => load("src", "forum-sync.js"))
     .replace("__PREFERENCES__", () => load("src", "preferences.js"))
     .replace("__BOARDS__", () => load("src", "boards.js"))
     .replace("__PRIVATE_LIVE__", () =>
@@ -140,6 +156,7 @@ function layout(inBrowser) {
     css +
     "</style>\n" +
     ui.slice(ui.indexOf(">") + 1, ui.lastIndexOf("</div>")) +
+    (inBrowser ? libraries : "") +
     "<script>\n" +
     js +
     "</script>\n</div>\n"
@@ -148,7 +165,7 @@ function layout(inBrowser) {
 const shell =
   '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" type="image/png" href="' +
   markURL +
-  '"><title>Voice Connect · 用声音去链接世界</title><style>html,body{margin:0;background:white;min-height:100%;overscroll-behavior:none}body{min-height:100svh;display:flex;justify-content:center}main{width:100%;max-width:1440px;margin:0 auto}button:not(:disabled),select{cursor:pointer}button:disabled{opacity:1}*{-webkit-tap-highlight-color:transparent}</style></head><body><main>';
+  '"><title>Sonora · 用声音去链接世界</title><style>html,body{margin:0;background:white;min-height:100%;overscroll-behavior:none}body{min-height:100svh;display:flex;justify-content:center}main{width:100%;max-width:1440px;margin:0 auto}button:not(:disabled),select{cursor:pointer}button:disabled{opacity:1}*{-webkit-tap-highlight-color:transparent}</style></head><body><main>';
 write(join(root, "index.html"), shell + layout(true) + "</main></body></html>");
 if (process.argv[2]) {
   if (!process.env.VC_PREVIEW) throw Error("Set VC_PREVIEW to the folder of compressed sample voices.");

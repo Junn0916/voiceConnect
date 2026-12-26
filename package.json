@@ -1,14 +1,19 @@
 {
-  "name":"voice-connect",
-  "version":"0.1.0",
-  "private":true,
-  "scripts":{
-    "build":"node build.mjs",
-    "start":"node serve.mjs",
-    "personal":"node personal.mjs",
-    "personal:demo":"node personal.mjs --demo",
-    "test":"node build.mjs && node scripts/check.mjs && node scripts/test-turns.mjs && node scripts/test-pairs.mjs && node scripts/test-invitations.mjs && node scripts/test-personal.mjs && node scripts/test-direct.mjs",
-    "test:audio":"node scripts/test-duplex.mjs"
+  "name": "voice-connect",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node serve.mjs",
+    "personal": "node personal.mjs",
+    "personal:demo": "node personal.mjs --demo",
+    "test": "node build.mjs && node scripts/check.mjs && node scripts/test-turns.mjs && node scripts/test-pairs.mjs && node scripts/test-invitations.mjs && node scripts/test-personal.mjs && node scripts/test-direct.mjs && node scripts/test-cloud.mjs",
+    "test:audio": "node scripts/test-duplex.mjs",
+    "test:audio:cloud": "node scripts/test-duplex.mjs --cloud"
   },
-  "dependencies":{"ws":"8.23.0"}
+  "dependencies": {
+    "@breezystack/lamejs": "1.2.7",
+    "@supabase/supabase-js": "2.121.0",
+    "ws": "8.23.0"
+  }
 }

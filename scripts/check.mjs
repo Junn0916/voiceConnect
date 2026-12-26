@@ -72,7 +72,9 @@ const field = read("src", "key-field.html");
 const exchange = JSON.stringify(field).replaceAll("<", "\\u003c");
 const direct = read("src", "direct-translation.js");
 assert.ok(js.includes(exchange) && js.includes(direct));
-const remaining = js.replace(exchange, "").replace(direct, "");
+const download = 'await fetch(signedUrl, { credentials: "omit", referrerPolicy: "no-referrer" })';
+assert.ok(js.includes(download));
+const remaining = js.replace(exchange, "").replace(direct, "").replace(download, "");
 assert.doesNotMatch(remaining, /api\.openai\.com|Authorization:|Bearer |\bfetch\s*\(/);
 assert.doesNotMatch(html, /sk-(?:proj-|admin-)?[A-Za-z0-9_-]{24,}|ek_[A-Za-z0-9_-]{24,}/);
 const directUi = read("src", "personal-direct.js");
@@ -95,7 +97,15 @@ for (const file of [
 assert.match(field, /connect-src https:\/\/api\.openai\.com\/v1\/realtime\/translations\/client_secrets;/);
 assert.ok(direct.includes("https://api.openai.com/v1/realtime/translations/calls"));
 assert.match(js, /setAttribute\("sandbox",\s*"allow-scripts"\)/);
-assert.equal(Array.from(js.matchAll(/\bfetch\s*\(/g)).length, 2);
+assert.equal(Array.from(js.matchAll(/\bfetch\s*\(/g)).length, 3);
+assert.ok(js.includes("await fetch(signedUrl,"));
+assert.match(html, /<title>Sonora · /);
+assert.ok(!html.includes("Voice Connect"));
+assert.ok(html.includes('alt="Sonora"'));
+assert.ok(html.includes('data-package="@supabase/supabase-js"'));
+assert.ok(html.includes('data-package="@breezystack/lamejs"'));
+assert.match(json("src", "supabase.json").publishableKey, /^sb_publishable_/);
+assert.doesNotMatch(html, /sb_secret_[a-zA-Z0-9_-]+|SUPABASE_SERVICE_ROLE_KEY/);
 
 assert.ok(!js.includes("sessionStorage.setItem"));
 
@@ -107,10 +117,14 @@ for (const scope of ["live", "topic"]) {
 new Script(js);
 assert.doesNotMatch(
   js,
-  /__(?:LOCAL|META|SECTIONS|BOARDS|PREFERENCES|PRIVATE_LIVE|LIVE_SEARCH_UI|PERSONAL|KEY_GUIDE|KEY_FIELD|DAY_ALLOWANCE|DIRECT_TRANSLATION|PERSONAL_DIRECT|CAPTURE|LIVE_CONTENT|LANGS|NAVIGATION|INVITATIONS|LANGUAGE_MENU|COPY|LINES|STATS|SAMPLES)__/,
+  /__(?:FORUM_API|FORUM_SYNC|FORUM_CONFIG|LOCAL|META|SECTIONS|BOARDS|PREFERENCES|PRIVATE_LIVE|LIVE_SEARCH_UI|PERSONAL|KEY_GUIDE|KEY_FIELD|DAY_ALLOWANCE|DIRECT_TRANSLATION|PERSONAL_DIRECT|CAPTURE|LIVE_CONTENT|LANGS|NAVIGATION|INVITATIONS|LANGUAGE_MENU|COPY|LINES|STATS|SAMPLES)__/,
 );
+// The pinned Supabase browser SDK contains its own XHR fallback.
+const supabaseSdk = read("node_modules", "@supabase", "supabase-js", "dist", "umd", "supabase.js")
+  .replace(/[ \t]+$/gm, (spaces) => spaces.replaceAll(" ", "\\x20").replaceAll("\t", "\\t"));
+assert.ok(html.includes(supabaseSdk));
 assert.doesNotMatch(
-  html,
+  html.replace(supabaseSdk, ""),
   /OPENAI_API_KEY|output\/imagegen|gpt-image-|\bXMLHttpRequest\b|new WebSocket\((?!url\))|欢迎语|重播欢迎|["']intro["']|[Gg]reeting/,
 );
 for (const [, key] of js.matchAll(/\bmsg\("([a-zA-Z]+)"/g)) assert.ok(ui[key], "Missing " + key);

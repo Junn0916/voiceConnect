@@ -312,7 +312,7 @@ const personal = (() => {
     el(supportDialog, "div", "disclaimer", msg(preview ? "apiSandbox" : "apiDuration"));
   }
   function addTranslation(tools, line, post) {
-    if (!post.mine) return;
+    if (!post.mine || !files.has(post.id)) return;
     const output = el(line, "div", "personalText");
     output.setAttribute("role", "status");
     output.hidden = true;

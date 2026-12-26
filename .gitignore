@@ -14,3 +14,7 @@ node_modules/
 /output/imagegen/
 /logo/候选帧/
 /logo/预览/
+
+# Supabase local link state
+/supabase/.temp/
+/supabase/.branches/

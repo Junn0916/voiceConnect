@@ -6,6 +6,51 @@ import { join } from "node:path";
 const read = (name) => readFileSync(new URL("../src/" + name + ".js", import.meta.url), "utf8");
 const scratch = mkdtempSync(join(tmpdir(), "vc-rtc-"));
 const doc = join(scratch, "index.html");
+const cloud = process.argv.includes("--cloud");
+const dependencies = cloud
+  ? readFileSync(new URL("../node_modules/@supabase/supabase-js/dist/umd/supabase.js", import.meta.url), "utf8") +
+    "\n" + ["forum", "cloud-live"].map((file) =>
+      readFileSync(new URL("../src/" + file + ".mjs", import.meta.url), "utf8").replace(/^export /gm, "")
+    ).join("\n") + "\nconst config=" + readFileSync(new URL("../src/supabase.json", import.meta.url), "utf8") + ";"
+  : "const config=null;";
+
+async function makePair(show) {
+  if (!config) return { subject: "b1-0", close() {} };
+  const clients = [0, 1].map((id) => supabase.createClient(config.url, config.publishableKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "sonora-test-" + id },
+  }));
+  const api = clients.map((c) => liveApi(c, createForum(c).identify));
+  let key;
+  async function close() {
+    if (key) await api[0].action({ type: "cancel", key }).catch(() => {});
+    await Promise.all(clients.map((c) => c.auth.signOut()));
+    show("Test sessions closed");
+  }
+  try {
+    const testId = crypto.randomUUID();
+    const title = "QA · " + testId.slice(0, 8);
+    show("Temporary invitation " + title);
+    for (const client of clients) {
+      const auth = await client.auth.signInAnonymously({ options: { data: { sonora_audio_test: testId } } });
+      if (auth.error) throw auth.error;
+    }
+    const waiting = await api[0].action({ type: "create", board: 1, title });
+    key = waiting.entry.key;
+    const joined = await api[1].action({ type: "join", key });
+    const host = await api[0].action({ type: "pulse", key });
+    if (!joined.guest || !host.entry.subject || joined.entry.subject !== host.entry.subject)
+      throw Error("Matching failed");
+    show("Supabase matched two anonymous users");
+    return {
+      subject: host.entry.subject,
+      connect: (k, options) => connectCloudPair(clients[k], k === 0, options),
+      close,
+    };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
 const test = async function () {
   const button = document.querySelector("button"),
     status = document.querySelector("pre");
@@ -16,6 +61,15 @@ const test = async function () {
   status.textContent = "";
   const ctx = new AudioContext({ latencyHint: "interactive" });
   await ctx.resume();
+  let pair;
+  try {
+    pair = await makePair(show);
+  } catch {
+    show("FAIL | Supabase setup");
+    await ctx.close();
+    button.disabled = false;
+    return;
+  }
   const uri = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
   const worklet = ctx.audioWorklet.addModule(uri);
   const sessions = [],
@@ -69,6 +123,7 @@ const test = async function () {
           order.every((s) => s.length === 4),
       );
       sessions.forEach((s) => s.close());
+      pair.close();
       ctx.close();
       button.disabled = false;
     }, 5200);
@@ -81,7 +136,8 @@ const test = async function () {
       ctx,
       earMuted: true,
       micMuted: false,
-      subject: "b1-0",
+      subject: pair.subject,
+      connect: pair.connect ? (options) => pair.connect(k, options) : connectLocalPair,
       openInput: async () => out.stream,
       worklet: () => worklet,
       notify(v) {
@@ -109,14 +165,18 @@ const test = async function () {
     if (!started) {
       show("FAIL | peers could not connect");
       sessions.forEach((s) => s.close());
+      pair.close();
       ctx.close();
       button.disabled = false;
     }
-  }, 12000);
+  }, config ? 38000 : 12000);
 };
 writeFileSync(
   doc,
-  '<!doctype html><html lang="en"><meta charset="utf-8"><title>Voice Connect · Audio test</title><h1>Local duplex check</h1><button>Test two synthetic tracks</button><pre>No microphone access</pre><script>' +
+  '<!doctype html><html lang="en"><meta charset="utf-8"><title>Sonora · Audio test</title><h1>' +
+    (cloud ? "Supabase and WebRTC" : "Local duplex check") +
+    '</h1><button>Test two synthetic tracks</button><pre>No microphone access</pre><script>' +
+    dependencies + "\n" + makePair.toString() + "\n" +
     ["turns", "voice-session", "rtc"].map(read).join("\n") +
     "\nconst code=" +
     JSON.stringify(read("capture-worklet")) +
