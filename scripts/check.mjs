@@ -59,7 +59,11 @@ assert.match(html, /class="liveLink [^\n]*Live<\/button>\s*<span class="postTab"
 assert.ok(js.includes("syncPersonalBudget()"));
 assert.ok(!js.includes("127.0.0.1:49867/personal"));
 assert.ok(html.includes('href="https://x.com/Junn0321" target="_blank" rel="noopener noreferrer"'));
-assert.ok(!/\$200|data-shared-credit|apiCredit|\bdonate\b|playDemo|previewZero|apiSandbox|\.demoControl|demoInstructions|Tweak\(/i.test(html));
+assert.ok(!/\$200|data-shared-credit|apiCredit|playDemo|previewZero|apiSandbox|\.demoControl|demoInstructions|Tweak\(/i.test(html));
+assert.match(html, /<button type="button" class="donate [^>]*>[\s\S]*?<span>Donate<\/span>\s*<\/button>/);
+assert.match(html, /<a class="followX [^>]* hidden>[\s\S]*?<span>Follow<\/span>\s*<\/a>/);
+assert.equal((html.match(/href="https:\/\/x\.com\/Junn0321"/g) || []).length, 1);
+assert.doesNotMatch(js, /followX\.click\(|PaymentRequest\(|\.checkout\.sessions/);
 assert.ok(js.includes(".eq(\"seed\", false)"));
 assert.ok(js.includes("const keyFieldHTML"));
 assert.ok(js.includes("inviteAfterUse()") && js.includes("followMoment.hidden = true"));
@@ -234,10 +238,15 @@ for (const [key, [duration, peaks]] of Object.entries(liveWaveforms)) {
 }
 console.log("Verified Live titles and exclusion of all 176 synthetic Live clips.");
 
-const { livePage, liveCatalog } = runInNewContext(
-  read("src", "live-pages.js") + "\n({liveCatalog,livePage})",
+const { livePage, liveCatalog, liveBoardOrder, liveBoardCatalog } = runInNewContext(
+  read("src", "live-pages.js") + "\n({liveCatalog,livePage,liveBoardOrder,liveBoardCatalog})",
 );
 const catalog = liveCatalog(topics, rooms.en.movies.length, sections);
+const boardOrder = Array.from(liveBoardOrder(sections));
+assert.equal(boardOrder[0], null);
+assert.equal(boardOrder.length, sections.length + 1);
+assert.deepEqual(boardOrder.slice(1, 4).map(id => sections[id].key), ["film", "anime", "books"]);
+assert.deepEqual(new Set(boardOrder), new Set([null, ...sections.keys()]));
 const popular = catalog(null);
 assert.equal(popular.length, 112);
 assert.equal(new Set(popular.map((x) => x.subject)).size, popular.length);
@@ -349,6 +358,19 @@ assert.equal(lookup(null, "").length, 0);
 const live = { key: "active", board: 8, title: "三体" };
 const custom = { key: "named", board: 8, title: "A different book" };
 const sample = { key: "linked", board: 9, title: "迷宫饭", sample: "b9-37" };
+const allOffers = [live, custom, sample];
+for (const id of boardOrder) {
+  const scoped = liveBoardCatalog(id, allOffers, null, catalog, index.sampleFor);
+  assert.ok(scoped.every(e => id === null || e.board === id));
+  const expected = allOffers.filter(e => id === null || e.board === id);
+  assert.deepEqual(Array.from(scoped.filter(e => e.key)), expected);
+  for (const e of expected) {
+    assert.ok(!scoped.some(row => row.subject && row.subject === index.sampleFor(e)));
+  }
+  const own = liveBoardCatalog(id, allOffers, live, catalog, index.sampleFor);
+  assert.ok(!own.some(e => e.key === live.key || e.subject === index.sampleFor(live)));
+}
+console.log("Verified Live board order, scoped invitations, deduplication and waiting across boards.");
 assert.equal(index.sampleFor(live), "b8-32");
 assert.equal(index.find([custom, ...popular, live], "three-body", "en")[0].entry, live);
 assert.equal(index.find([sample, ...popular], "Delicious in Dungeon", "zh")[0].entry, sample);

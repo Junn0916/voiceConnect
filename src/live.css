@@ -73,9 +73,12 @@
 }
 #sonora-paper .liveLobby,
 #sonora-paper .liveName {
-  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
+}
+#sonora-paper .liveCloud,
+#sonora-paper .liveName {
+  touch-action: pan-y;
 }
 #sonora-paper .paper.liveName {
   border-color: #dadde2;

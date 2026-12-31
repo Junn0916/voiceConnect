@@ -25,14 +25,7 @@ function inviteTitle(entry) {
   const base = baseEntry(entry);
   return base ? topicName(base) : entry.title;
 }
-const scopeCatalog = () => {
-  const extra = offers.filter((e) => board === null || e.board === board);
-  // A waiting person replaces the matching create action.
-  const live = mine ? [mine, ...extra] : extra;
-  const represented = new Set(live.map(searchIndex.sampleFor));
-  const samples = catalogFor(board).filter((e) => !represented.has(e.subject));
-  return [...extra, ...samples];
-};
+const scopeCatalog = () => liveBoardCatalog(board, offers, mine, catalogFor, searchIndex.sampleFor);
 function refreshOffers() {
   if (view === "home") {
     buildDeck();
@@ -41,6 +34,7 @@ function refreshOffers() {
     return;
   }
   if (view !== "lobby") return;
+  updateBoardActivity();
   const next = scopeCatalog();
   if (searchActive) renderResults(false, next);
   if (

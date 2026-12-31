@@ -825,14 +825,18 @@
 #sonora-paper .back {
   margin-left: -8px;
 }
-#sonora-paper .followX {
+#sonora-paper .creatorAction {
+  display: flex;
+  flex: none;
+}
+#sonora-paper .creatorAction > :is(button, a) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
   border-radius: 22px;
   height: 36px;
-  padding: 0 14px;
+  width: 98px;
   box-shadow: inset 0 0 0 1px #e4e5e8;
   white-space: nowrap;
   color: #17191c;
@@ -840,13 +844,27 @@
   font-weight: 500;
   transition: box-shadow .2s, background .2s;
 }
-#sonora-paper .followX:hover {
+#sonora-paper .creatorAction .donate:hover {
   background: #f6f7fa;
   box-shadow: inset 0 0 0 1px #d4dae1;
 }
-#sonora-paper .followX svg {
+#sonora-paper .creatorAction svg {
   width: 15px;
   height: 15px;
+}
+#sonora-paper .creatorAction .followX,
+#sonora-paper .followMoment .creatorAction .donate {
+  background: var(--ink);
+  box-shadow: none;
+  color: white;
+}
+#sonora-paper .creatorAction .followX:hover,
+#sonora-paper .followMoment .creatorAction .donate:hover {
+  background: #30353d;
+}
+#sonora-paper .creatorAction .followX:focus-visible {
+  outline: 2px solid #4c79e1;
+  outline-offset: 2px;
 }
 #sonora-paper .orbitBoard {
   pointer-events: none;
@@ -1074,11 +1092,11 @@
   #sonora-paper .navRight {
     gap: 6px;
   }
-  #sonora-paper .followX {
+  #sonora-paper .creatorAction > :is(button, a) {
     font-size: 12px;
     gap: 5px;
     height: 34px;
-    padding: 0 10px;
+    width: 84px;
   }
   #sonora-paper .language {
     gap: 4px;

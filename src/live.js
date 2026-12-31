@@ -68,6 +68,9 @@ const privateLive = (() => {
     if (cloud.contains(document.activeElement)) {
       (direction > 0 ? nextPage : previousPage).focus({ preventScroll: true });
     }
+    movePage(current, direction);
+  }
+  function movePage(current, direction) {
     // Cut over atomically. A short, non-interactive afterimage leaves as a
     // single group so rapid taps cannot reopen a room from a previous page.
     clearDeparture();
@@ -147,7 +150,8 @@ const privateLive = (() => {
     }
   });
   const topicName = (entry) => (entry.key ? inviteTitle(entry) : liveSampleTitle(entry, data()));
-  const orbitCenter = () => 48 + (baseHeight - 48) * 0.447;
+  let orbitTop = 96;
+  const orbitCenter = () => orbitTop + (baseHeight - orbitTop) * 0.447;
   let fringe = [];
   function renderPage(next) {
     page = next;
@@ -208,7 +212,8 @@ const privateLive = (() => {
     const rx = min(490, w * 0.354, w * 0.5 - cardW * 0.563 - 6);
     const center = orbitCenter();
     const ry = min(
-      (h - 48) * 0.342,
+      (h - orbitTop) * 0.342,
+      center - orbitTop - cardH * 0.55 - 8,
       h - center - cardH * 0.62 - (page.pages > 1 ? max(96, h * 0.07 + 57) : 42),
     );
     for (const [i, { item }] of invitations.entries()) {
@@ -218,7 +223,7 @@ const privateLive = (() => {
         near = y * 0.7 + x * 0.6;
       const X = w * 0.5 + rx * x - w * 0.018 * y + px * (2 + near * 1.5);
       const Y = center + ry * y - x * min(h * 0.05, w * 0.03) + py * (2 + near * 1.5);
-      const scale = (1 + y * 0.083 + x * 0.092) * (page.size === 12 ? clamp((h - 48) / 560, 0.83, 1) : 1);
+      const scale = (1 + y * 0.083 + x * 0.092) * (page.size === 12 ? clamp((h - orbitTop) / 520, 0.83, 1) : 1);
       item.style.width = cardW + "px";
       item.style.height = cardH + "px";
       poseCard(item, X, Y, cardW, cardH, scale, x, y);
@@ -233,7 +238,7 @@ const privateLive = (() => {
       const X = w * (0.5 + 0.495 * x - 0.026 * y);
       const Y = h * (0.45 + 0.552 * y - 0.094 * x);
       const sc = (small ? 0.51 : clamp(w / 1340, 0.61, 0.94)) * (1 + 0.28 * z);
-      disc.style.opacity = String((0.36 + 0.13 * z) * clamp((h - 33 - Y) / 65) * clamp(Y / 52));
+      disc.style.opacity = String((0.36 + 0.13 * z) * clamp((h - 33 - Y) / 65) * clamp((Y - orbitTop) / 52));
       disc.style.transform =
         "translate3d(" +
         (X - 44.5).toFixed(1) +
@@ -279,8 +284,10 @@ const privateLive = (() => {
   function layout() {
     if (mine) syncPinAction();
     if (!active()) return;
-    if (view === "lobby") drawOrbit(now(), 0);
-    else {
+    if (view === "lobby") {
+      orbitTop = searchPanel.offsetTop + boardStrip.offsetTop + boardStrip.offsetHeight + 4;
+      drawOrbit(now(), 0);
+    } else {
       conversation.style.setProperty(
         "--conversation-top",
         clamp(baseHeight * 0.17, 91, 135) + clamp(baseHeight * 0.072, 37, 58) * 1.46 + 21 + "px",
@@ -477,10 +484,9 @@ const privateLive = (() => {
     postsButton.hidden = view !== "lobby";
     postsButton.textContent = msg("posts");
     heading.setAttribute("aria-label", msg("browse"));
-    const returnLabel = origin === "thread" ? msg("discussion") : board === null ? msg("back") : boardName(board);
+    const returnLabel = origin === "thread" ? msg("discussion") : msg("back");
     $(".back span").textContent = view === "room" ? msg("leave") : returnLabel;
     liveBack.setAttribute("aria-label", $(".back span").textContent);
-    lobby.setAttribute("aria-label", board === null ? "Live" : boardName(board) + " Live");
     for (const inv of invitations) {
       inv.item.title = inv.label.textContent = topicName(inv.entry);
       const caption = $(".startLive span", inv.item);

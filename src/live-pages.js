@@ -48,6 +48,24 @@ function liveCatalog(topics, movieCount, sections) {
     board === null ? mixed : board === movieBoard ? films : all.filter((item) => item.board === board);
 }
 
+// Keep board IDs stable for existing invitations, even when the display order changes.
+function liveBoardOrder(sections) {
+  const featured = ["film", "anime", "books"];
+  const priority = (id) => {
+    const index = featured.indexOf(sections[id].key);
+    return index < 0 ? featured.length : index;
+  };
+  return [null, ...sections.map((_, id) => id).sort((a, b) => priority(a) - priority(b))];
+}
+
+function liveBoardCatalog(board, offers, mine, catalogFor, sampleFor) {
+  const waiting = offers.filter(e => e.key !== mine?.key && (board === null || e.board === board));
+  // A waiting person replaces the matching create action, including your own invitation.
+  const represented = new Set(waiting.map(sampleFor));
+  if (mine) represented.add(sampleFor(mine));
+  return [...waiting, ...catalogFor(board).filter(e => !represented.has(e.subject))];
+}
+
 function livePageSize(width) {
   return width >= 1120 ? 12 : width >= 630 ? 8 : 6;
 }

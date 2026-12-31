@@ -1,10 +1,9 @@
 __LANGUAGE_MENU__;
-const followX = $(".followX");
+const creatorAction = $(".creatorAction");
+const donate = $(".donate", creatorAction);
+const followX = $(".followX", creatorAction);
 const followMoment = $(".followMoment");
 const dismissFollow = $(".followDismiss");
-const followAction = followX.cloneNode(true);
-followAction.classList.replace("followX", "followAction");
-followMoment.insertBefore(followAction, dismissFollow);
 const followKey = "sonora.creator-invite.v1";
 let followView = "", followUsed = false;
 function alreadyInvited() {
@@ -18,17 +17,13 @@ function rememberInvite() {
 }
 function hideInvite() {
   followView = "";
+  $(".voiceMark").before(creatorAction);
   followMoment.hidden = true;
 }
 function followCopy() {
-  const label = msg("followX", "@Junn0321");
-  for (const link of [followX, followAction]) {
-    $("span", link).textContent = label;
-    link.title = label + " · X";
-    link.setAttribute("aria-label", link.title);
-  }
-  $(".followCopy strong").textContent = msg(followView === "lobby" ? "enjoyCall" : "enjoySonora");
-  $(".followCopy span").textContent = msg("creatorIntro");
+  donate.setAttribute("aria-description", msg("supportCreator"));
+  followX.setAttribute("aria-description", msg("followX", "@Junn0321") + " · X");
+  $(".followCopy").textContent = msg(followView === "lobby" ? "enjoyCall" : "enjoySonora");
   titleBtn(dismissFollow, "cross", "");
   dismissFollow.setAttribute("aria-label", msg("close"));
 }
@@ -37,6 +32,7 @@ function inviteAfterUse() {
   if (!["lobby", "list", "thread"].includes(view)) return;
   followView = view;
   followCopy();
+  dismissFollow.before(creatorAction);
   followMoment.hidden = false;
   rememberInvite();
   measure();
@@ -46,14 +42,22 @@ dismissFollow.addEventListener("click", () => {
   hideInvite();
   measure();
 });
-for (const link of [followX, followAction]) {
-  link.addEventListener("click", () => {
-    rememberInvite();
-    if (followMoment.hidden) return;
-    hideInvite();
-    measure();
-  });
-}
+// The first click only changes the local control. Opening X takes a separate click.
+donate.addEventListener("click", () => {
+  const focused = donate.matches(":focus-visible");
+  rememberInvite();
+  donate.hidden = true;
+  followX.hidden = false;
+  if (focused) followX.focus({ preventScroll: true });
+  if (!reduce.matches) {
+    for (const part of followX.children) enter(part, 5, 0, 240);
+  }
+});
+followX.addEventListener("click", () => {
+  if (followMoment.hidden) return;
+  hideInvite();
+  measure();
+});
 window.addEventListener("storage", e => {
   if (e.key === followKey && e.newValue === "1" && !followMoment.hidden) {
     hideInvite();

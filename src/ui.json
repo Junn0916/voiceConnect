@@ -704,6 +704,21 @@
     "Balas dengan suara",
     "Trả lời bằng giọng nói"
   ],
+  "allBoards": [
+    "全部",
+    "All",
+    "すべて",
+    "전체",
+    "Todo",
+    "Tudo",
+    "Tout",
+    "Alle",
+    "Tutti",
+    "Все",
+    "सभी",
+    "Semua",
+    "Tất cả"
+  ],
   "community": [
     "板块",
     "Boards",
@@ -2489,19 +2504,19 @@
     "Suka Sonora?",
     "Bạn thích Sonora chứ?"
   ],
-  "creatorIntro": [
-    "我是 Sonora 的开发者，欢迎来 X 找我。",
-    "I build Sonora. Come say hi on X.",
-    "Sonora の開発者です。X でも気軽に声をかけてください。",
-    "Sonora를 만들고 있어요. X에서도 인사해 주세요.",
-    "Desarrollo Sonora. Ven a saludarme en X.",
-    "Desenvolvo o Sonora. Venha me dar um oi no X.",
-    "Je développe Sonora. Venez me dire bonjour sur X.",
-    "Ich entwickle Sonora. Sag mir auf X hallo.",
-    "Sviluppo Sonora. Passa a salutarmi su X.",
-    "Я разрабатываю Sonora. Заходите ко мне в X.",
-    "मैं Sonora का डेवलपर हूँ। X पर भी मिलते हैं।",
-    "Saya mengembangkan Sonora. Sapa saya di X.",
-    "Mình phát triển Sonora. Ghé X chào mình nhé."
+  "supportCreator": [
+    "在 X 上关注开发者，无需付款",
+    "Support the creator by following on X. No payment.",
+    "X で開発者をフォローして応援できます。支払いは不要です。",
+    "X에서 개발자를 팔로우해 응원하세요. 결제는 필요 없어요.",
+    "Apoya al creador siguiéndolo en X, sin pagar.",
+    "Apoie o criador seguindo no X, sem pagar.",
+    "Soutenez le créateur en le suivant sur X, sans paiement.",
+    "Unterstütze den Entwickler kostenlos mit einem Follow auf X.",
+    "Sostieni il creatore seguendolo su X, senza pagare.",
+    "Поддержите разработчика подпиской в X. Оплата не нужна.",
+    "X पर फ़ॉलो करके डेवलपर का समर्थन करें। भुगतान की ज़रूरत नहीं है।",
+    "Dukung pengembang dengan mengikuti di X, tanpa membayar.",
+    "Theo dõi nhà phát triển trên X để ủng hộ, không cần thanh toán."
   ]
 }

@@ -29,10 +29,16 @@
     </div>
     <div class="navRight">
       <button type="button" class="personalShortcut cursor-interaction" aria-haspopup="dialog" hidden></button>
-      <a class="followX cursor-interaction" href="https://x.com/Junn0321" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" aria-label="关注 @Junn0321">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-6.9 8 8.1 12h-6.4l-5.1-7.5L5.2 22H2l8.2-9.4L2.4 2h6.5l4.6 6.5L18.9 2Zm-1.1 18h1.7L7.9 3.9H6.1L17.8 20Z"/></svg>
-        <span>@Junn0321</span>
-      </a>
+      <div class="creatorAction">
+        <button type="button" class="donate cursor-interaction">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 5.7a5.5 5.5 0 0 0-7.8 0l-.7.7-.7-.7a5.5 5.5 0 0 0-7.8 7.8l8.5 7.8 8.5-7.8a5.5 5.5 0 0 0 0-7.8Z"/></svg>
+          <span>Donate</span>
+        </button>
+        <a class="followX cursor-interaction" href="https://x.com/Junn0321" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-6.9 8 8.1 12h-6.4l-5.1-7.5L5.2 22H2l8.2-9.4L2.4 2h6.5l4.6 6.5L18.9 2Zm-1.1 18h1.7L7.9 3.9H6.1L17.8 20Z"/></svg>
+          <span>Follow</span>
+        </a>
+      </div>
       <span class="voiceMark" title="Sonora">__MARK__</span>
     </div>
     <div class="liveActions" hidden>
@@ -48,10 +54,7 @@
   </header>
   <aside class="echoNotice" hidden></aside>
   <aside class="followMoment" hidden>
-    <div class="followCopy" role="status">
-      <strong></strong>
-      <span></span>
-    </div>
+    <span class="followCopy" role="status"></span>
     <button class="followDismiss cursor-interaction" type="button"></button>
   </aside>
   <div class="world">

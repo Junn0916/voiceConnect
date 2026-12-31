@@ -12,9 +12,91 @@
   gap: 9px;
   transition: width 0.32s cubic-bezier(0.2, 0.8, 0.25, 1);
 }
-#sonora-paper .liveSearch:focus-within,
+#sonora-paper .liveSearch:has(.searchBar:focus-within),
 #sonora-paper .searching .liveSearch {
   width: var(--search-max);
+}
+#sonora-paper .liveBoards {
+  position: relative;
+  align-self: center;
+  flex: none;
+  width: max-content;
+  max-width: calc(100cqw - 32px);
+  color: #646b76;
+  font: 470 13px/1.2 var(--type);
+}
+#sonora-paper .liveBoardList {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(2px, .48cqw, 8px);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+#sonora-paper .liveBoardList::-webkit-scrollbar {
+  display: none;
+}
+#sonora-paper .liveBoard {
+  position: relative;
+  flex: none;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 20px;
+  outline-offset: -2px;
+}
+#sonora-paper .liveBoard svg {
+  width: 15px;
+  height: 15px;
+}
+#sonora-paper .liveBoard:hover {
+  background: #f3f5f7;
+  color: var(--ink);
+}
+#sonora-paper .liveBoard[aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+}
+#sonora-paper .liveBoard.available:after {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #199568;
+  box-shadow: 0 0 0 2px white;
+  top: 3px;
+  right: 3px;
+}
+#sonora-paper .boardStep {
+  position: absolute;
+  inset-block: 0;
+  width: 34px;
+  background: linear-gradient(to right, #fff 65%, #fff0);
+  justify-content: flex-start;
+}
+#sonora-paper .boardStep.earlier {
+  left: 0;
+}
+#sonora-paper .boardStep.later {
+  right: 0;
+  justify-content: flex-end;
+  background: linear-gradient(to left, #fff 65%, #fff0);
+}
+#sonora-paper .boardStep:hover {
+  color: var(--ink);
+}
+@container (max-width:630px) {
+  #sonora-paper .liveBoard {
+    padding: 0 9px;
+    min-width: 44px;
+    height: 38px;
+    gap: 5px;
+  }
+  #sonora-paper .liveBoards {
+    max-width: calc(100cqw - 24px);
+  }
 }
 #sonora-paper .searchBar {
   display: flex;
@@ -229,7 +311,7 @@
     top: 5px;
     width: min(272px, 100cqw - 60px);
   }
-  #sonora-paper .liveSearch:focus-within,
+  #sonora-paper .liveSearch:has(.searchBar:focus-within),
   #sonora-paper .searching .liveSearch {
     width: var(--search-max);
   }
