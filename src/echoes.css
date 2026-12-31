@@ -186,20 +186,14 @@
 #sonora-paper .echoName::placeholder {
   font-size: 13px;
 }
-#sonora-paper .echoAgree {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  margin-top: 12px;
-  font-size: 12.5px;
-  line-height: 1.5;
+#sonora-paper .echoChoice .echoDeadline {
+  font-weight: 550;
+  color: #284f81;
+  font-variant-numeric: tabular-nums;
 }
-#sonora-paper .echoAgree input {
-  flex: none;
-  margin: 1px 0;
-  width: 18px;
-  height: 18px;
-  accent-color: #17654b;
+#sonora-paper .echoChoice .echoPolicy {
+  margin-top: 6px;
+  color: #394960;
 }
 #sonora-paper .echoRoom {
   font: 400 14px/1.45 var(--type);

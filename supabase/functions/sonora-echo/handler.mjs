@@ -35,22 +35,25 @@ async function unwrap(get,id,value) {
 
 // Wait for session.updated before supplying any audio. Send finite, paced
 // 24 kHz mono PCM16 and drain the last words before closing the socket.
-export function streamClip(connect, token, language, audio, captions, onInput) {
+export function streamClip(connect, token, language, audio, captions, onInput, deadline = Infinity) {
   return new Promise((resolve, fail) => {
+    if (audio && (!Number.isSafeInteger(deadline) || Date.now()+audio.byteLength/48>=deadline))
+      return fail(Error("expired"));
     const socket=connect(token);
     let original="",translated="",offset=0,started=false,closed=false,done=false,tick;
-    const timeout=setTimeout(()=>stop(false),audio ? audio.byteLength/48+19000 : 8500);
+    const timeout=setTimeout(()=>stop(false),Math.min(audio ? audio.byteLength/48+19000 : 8500,deadline-Date.now()));
     function stop(ok) {
       if(done)return;
       done=true;
       clearTimeout(timeout);clearTimeout(tick);
       try { socket.close(); } catch {}
       if(ok)resolve({original:original.trim(), translated:translated.trim()});
-      else fail(Error("upstream"));
+      else fail(Error(Date.now()>=deadline ? "expired" : "upstream"));
     }
     function emit(type,fields={}) { socket.send(JSON.stringify({type,...fields})); }
     function pump() {
       if(done)return;
+      if(Date.now()>=deadline)return stop(false);
       try {
         if(offset>=audio.length){closed=true;emit("session.close");return;}
         const chunk=audio.subarray(offset,offset+4800);
@@ -149,13 +152,14 @@ export async function handleEcho(req,{get,request,connect,Encoder}) {
     if(op==="mine"||op==="stop")return respond(200,await call(op));
     const {lang}=input;
     if(!locales.has(lang))reject("input");
-    if(op==="create"||op==="renew"){
+    if(op==="renew")reject("denied");
+    if(op==="create"){
       const {token,ms,expires,until,left}=input;
       if(typeof token!=="string"||!grant.test(token)||!Number.isSafeInteger(expires)||expires<=Date.now()+10000)reject("expired");
       const alias=String(input.alias??"").trim();
       if(alias.length>16||/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]|(?:sk-|ek_|sb_secret_)/i.test(alias))reject("input");
-      if(op==="create"&&(![600000,1800000,3600000,10800000].includes(ms)||!Number.isSafeInteger(left)||
-         left<ms||!Number.isSafeInteger(until)||until<=Date.now()+10000))reject("limit");
+      if(![600000,1800000,3600000,7200000].includes(ms)||!Number.isSafeInteger(left)||
+         left<ms||!Number.isSafeInteger(until)||until<=Date.now()+10000)reject("limit");
       const seal=await wrap(get,id,token);
       // A bogus grant must not create a public notice. This handshake sends no audio.
       await streamClip(connect,token,lang,null,true);
@@ -171,7 +175,7 @@ export async function handleEcho(req,{get,request,connect,Encoder}) {
     try{
       const token=await unwrap(get,id,reservation.seal);
       const output=thank?reservation.lang:lang;
-      const {original,translated}=await streamClip(connect,token,output,audio,thank,()=>{unused=false});
+      const {original,translated}=await streamClip(connect,token,output,audio,thank,()=>{unused=false},reservation.deadline);
       if(!thank){
         await call("finish",{job});
         return respond(200,{text:translated});
@@ -180,9 +184,9 @@ export async function handleEcho(req,{get,request,connect,Encoder}) {
       const result=await call("finish",{job,lang,country,original:original.slice(0,600),
         translated:translated.slice(0,600),audio:encodeClip(audio,Encoder)});
       return respond(200,result);
-    }catch{
+    }catch(error){
       await call("fail",{job,unused}).catch(()=>{});
-      throw Error("upstream");
+      throw Error(error.message==="expired"?"expired":"upstream");
     }
   }catch(error){
     const code=safeErrors.has(error.message)?error.message:"unavailable";

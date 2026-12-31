@@ -218,7 +218,8 @@ function directSetup() {
   const sharing =
     existing?.shared || worldEchoes.hasShare()
       ? null
-      : worldEchoes.selector(setup, () => existing?.left ?? selectedHours * hourMs, enforceLimits);
+      : worldEchoes.selector(setup, () => existing?.left ?? selectedHours * hourMs, enforceLimits,
+        existing && existing.until < Date.now() + 2 * hourMs ? existing.until : null);
   const warning = el(setup, "section", "keyChecks");
   const title = el(warning, "div", "checkTitle");
   title.append(icon("key"));
@@ -279,6 +280,7 @@ function directStatus() {
         submit.disabled = !sharing.valid();
         submit.textContent = sharing.label();
       },
+      grantSession.end,
     );
     const submit = button(supportDialog, "pill directSubmit", "", sharing.label(), async () => {
       if (!sharing.valid() || busy || !sharing.active()) return;
@@ -299,7 +301,7 @@ function directStatus() {
     supportDialog,
     "div",
     "disclaimer",
-    msg("dayTerms") + " " + (worldEchoes.hasShare() ? worldEchoes.terms() : msg("directEnd")),
+    msg("dayTerms") + (worldEchoes.hasShare() ? "" : " " + msg("directEnd")),
   );
   platformLink(note, msg("openPlatform"));
 }

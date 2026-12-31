@@ -14,6 +14,11 @@ const worldEchoes = (() => {
     }).format(Math.floor(ms / (seconds ? 1000 : 60000)));
   }
   const anonymous = (s) => s.alias || tr("anon");
+  function deadlineLabel(until) {
+    return tr("deadline", new Date(until).toLocaleTimeString(languages[locale].tag, {
+      hour: "2-digit", minute: "2-digit",
+    }));
+  }
   const banner = $(".echoNotice"),
     dialog = $(".echoRoom"),
     sheet = $(".echoComposer");
@@ -21,8 +26,8 @@ const worldEchoes = (() => {
     !!s && !s.stopped && Date.parse(s.authorized_until) > Date.now() && s.spent < s.allowance;
   const visible = (s) => !!s && !s.stopped && Date.parse(s.ends_at) > Date.now();
   const ignored = new Set(),
-    sent = new Set(),
-    panels = new WeakMap();
+    sent = new Set();
+  let deadlineTimer;
   let owned = null,
     offers = [],
     display = "",
@@ -121,6 +126,18 @@ const worldEchoes = (() => {
         sent.clear();
       }
       offers = data;
+      if (owned?.settled) await personal.releaseShare(owned).catch(() => {});
+      clearTimeout(deadlineTimer);
+      const now = Date.now();
+      const deadlines = [...offers, owned].filter(available).map(s => Date.parse(s.authorized_until));
+      if (deadlines.length) {
+        deadlineTimer = setTimeout(() => {
+          present();
+          if (dialog.open) roomActions();
+          if (supportDialog.open) showAccount();
+          refresh();
+        }, Math.max(0, Math.min(...deadlines) - now) + 50);
+      }
       present();
       if (currentRoom) {
         const next = offers.find((s) => s.id === currentRoom.id);
@@ -164,7 +181,7 @@ const worldEchoes = (() => {
       if (event.new.share_id === currentRoom?.id) syncRoom();
     } else refresh();
   }
-  function selector(parent, balance, updated) {
+  function selector(parent, balance, updated, deadline) {
     const area = el(parent, "div", "echoSelector");
     const toggle = button(area, "echoShare", "", "Share", () => {
       panel.hidden = !panel.hidden;
@@ -183,7 +200,7 @@ const worldEchoes = (() => {
     el(panel, "p", "", tr("terms"));
     const group = el(panel, "div", "echoMinutes");
     let amount = 1800000;
-    const buttons = [10, 30, 60, 180].map((minutes) => {
+    const buttons = [10, 30, 60, 120].map((minutes) => {
       const btn = button(
         group,
         "",
@@ -199,23 +216,16 @@ const worldEchoes = (() => {
       return btn;
     });
     const rest = el(panel, "small", "echoRemaining");
+    if (deadline) el(panel, "small", "echoDeadline", deadlineLabel(deadline));
     const name = el(panel, "input", "echoName");
     name.placeholder = tr("nickname");
     name.setAttribute("aria-label", name.placeholder);
     name.maxLength = 16;
     name.autocomplete = "off";
     name.spellcheck = false;
-    const wording = el(panel, "small", "", tr("cost"));
-    const confirm = el(panel, "label", "echoAgree");
-    const agree = el(confirm, "input");
-    agree.type = "checkbox";
-    agree.autocomplete = "off";
-    el(confirm, "span", "", tr("agree"));
-    name.oninput = () => {
-      agree.checked = false;
-      updated?.();
-    };
-    agree.onchange = () => updated?.();
+    el(panel, "small", "", tr("cost"));
+    el(panel, "small", "echoPolicy", tr("policy"));
+    name.oninput = () => updated?.();
     function update() {
       const left = balance();
       if (amount > left) amount = left >= 600000 ? 600000 : 0;
@@ -224,8 +234,6 @@ const worldEchoes = (() => {
         btn.setAttribute("aria-pressed", String(+btn.dataset.ms === amount));
       }
       rest.textContent = amount ? tr("remain", timeText(left - amount)) : msg("notEnoughTime");
-      wording.textContent = tr("cost");
-      agree.checked = false;
     }
     update();
     return {
@@ -234,17 +242,17 @@ const worldEchoes = (() => {
       valid: () =>
         panel.hidden ||
         (!!amount &&
-          agree.checked &&
+          (!deadline || Date.now() + 10000 < deadline) &&
           !/(sk-|ek_|sb_secret_)|[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/i.test(name.value)),
       label: () => tr("confirm", timeText(amount)),
       plan: () => (panel.hidden ? null : { alias: name.value.trim(), ms: amount, lang: locale }),
     };
   }
-  async function activate(session, plan, renew = false) {
+  async function activate(session, plan) {
     await forum.identify();
-    const id = renew ? owned.id : crypto.randomUUID();
-    const response = await session.sponsor(plan.ms, renew, (credential) =>
-      invoke({ ...plan, id, op: renew ? "renew" : "create", ...credential }),
+    const id = crypto.randomUUID();
+    const response = await session.sponsor(plan.ms, (credential) =>
+      invoke({ ...plan, id, op: "create", ...credential }),
     );
     owned = response;
     await refresh();
@@ -252,8 +260,7 @@ const worldEchoes = (() => {
   }
   function showAccount() {
     const area = $(".echoAccount", supportDialog);
-    if (!area || !panels.has(area)) return;
-    const { session, release } = panels.get(area);
+    if (!area) return;
     if (!owned) {
       area.hidden = true;
       area.replaceChildren();
@@ -267,49 +274,27 @@ const worldEchoes = (() => {
       status,
       "small",
       "",
-      s.stopped ? tr("stopped") : tr("balance", timeText(s.allowance - s.spent), timeText(s.allowance)),
+      s.stopped
+        ? tr("stopped")
+        : available(s)
+          ? tr("balance", timeText(s.allowance - s.spent), timeText(s.allowance))
+          : tr("ended"),
     );
-    if (visible(s)) {
+    if (available(s)) {
       const meter = el(status, "progress", "meter");
       meter.max = s.allowance;
       meter.value = s.allowance - s.spent;
       meter.setAttribute("aria-label", msg("audioRemaining"));
-      el(
-        status,
-        "small",
-        "",
-        Date.parse(s.authorized_until) <= Date.now()
-          ? tr("expired")
-          : msg(
-              "untilTime",
-              new Date(s.authorized_until).toLocaleTimeString(languages[locale].tag, {
-                hour: "2-digit",
-                minute: "2-digit",
-              }),
-            ),
-      );
+      el(status, "small", "", deadlineLabel(s.authorized_until));
+    }
+    if (visible(s)) {
       const tools = el(status, "div", "echoActions");
       button(tools, "echoLink", "play", tr("world") + " · " + s.voices + "/100", () => openRoom(s, false));
-      if (s.spent < s.allowance && Date.parse(s.authorized_until) - Date.now() < 600000) {
-        button(tools, "echoLink", "", tr("renew"), async () => {
-          if (!session || session.end <= Date.parse(s.authorized_until) + 10000) {
-            window.alert(tr("reconnect"));
-            return;
-          }
-          if (!window.confirm(tr("terms") + "\n" + tr("agree"))) return;
-          try {
-            await activate(session, { lang: s.lang }, true);
-            showAccount();
-          } catch (e) {
-            window.alert(failText(e));
-          }
-        });
-      }
-      button(tools, "echoLink", "", tr("endShare"), async () => {
-        if (!window.confirm(tr("stopAsk"))) return;
+      button(tools, "echoLink", "", tr(available(s) ? "endShare" : "removeRoom"), async () => {
+        if (!window.confirm(tr(available(s) ? "stopAsk" : "removeAsk"))) return;
         try {
           owned = await invoke({ op: "stop", id: s.id });
-          await release(owned);
+          await personal.releaseShare(owned);
           await refresh();
         } catch (e) {
           window.alert(failText(e));
@@ -318,10 +303,9 @@ const worldEchoes = (() => {
     }
     area.replaceChildren(status);
   }
-  function account(parent, session, release) {
+  function account(parent) {
     const area = el(parent, "div", "echoAccount");
     area.hidden = true;
-    panels.set(area, { session, release });
     showAccount();
     el(parent, "details", "echoLibrary");
     showRooms();
@@ -372,6 +356,5 @@ const worldEchoes = (() => {
     translate,
     failText,
     hasShare: () => !!owned,
-    terms: () => tr("agree"),
   };
 })();

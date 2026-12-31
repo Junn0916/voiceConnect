@@ -4148,20 +4148,14 @@
 #sonora-paper .echoName::placeholder {
   font-size: 13px;
 }
-#sonora-paper .echoAgree {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  margin-top: 12px;
-  font-size: 12.5px;
-  line-height: 1.5;
+#sonora-paper .echoChoice .echoDeadline {
+  font-weight: 550;
+  color: #284f81;
+  font-variant-numeric: tabular-nums;
 }
-#sonora-paper .echoAgree input {
-  flex: none;
-  margin: 1px 0;
-  width: 18px;
-  height: 18px;
-  accent-color: #17654b;
+#sonora-paper .echoChoice .echoPolicy {
+  margin-top: 6px;
+  color: #394960;
 }
 #sonora-paper .echoRoom {
   font: 400 14px/1.45 var(--type);
@@ -9074,7 +9068,7 @@ function previous() {
 ;
   // World Echoes. Only published fields from Supabase flow into DOM text nodes.
 const worldEchoes = (() => {
-  const phrases = {"world":["世界回声","World Echoes","世界のこだま","세계의 메아리","Ecos del mundo","Ecos do mundo","Échos du monde","Echos der Welt","Echi dal mondo","Эхо мира","दुनिया की गूँज","Gema Dunia","Tiếng vọng thế giới"],"thanks":["谢谢","Thank you","ありがとう","고마워요","Gracias","Obrigado","Merci","Danke","Grazie","Спасибо","शुक्रिया","Terima kasih","Cảm ơn"],"anon":["匿名用户","Someone","匿名の方","익명 사용자","Alguien","Alguém","Une personne anonyme","Jemand","Una persona anonima","Аноним","किसी ने","Seseorang","Một người ẩn danh"],"question":["把翻译时长分享给全世界吗？","Share translation time with the world?","翻訳時間を世界中の人とシェアしますか？","전 세계와 번역 시간을 나눌까요?","¿Compartes tiempo de traducción con el mundo?","Compartilhar tempo de tradução com o mundo?","Partager du temps de traduction avec le monde entier ?","Übersetzungszeit weltweit teilen?","Condividere il tempo di traduzione con il mondo?","Поделиться временем перевода со всем миром?","दुनिया के साथ अनुवाद का समय बाँटें?","Bagikan waktu terjemahan ke seluruh dunia?","Chia sẻ thời gian dịch với cả thế giới?"],"terms":["每 24 小时可分享一次，合计最多 3 小时。其他人可用来翻译自己的录音，最多 100 人能向你留言。","One share per 24 hours, up to 3 hours in total. Visitors can translate their own clips and up to 100 can leave you a voice note.","24 時間に 1 回、合計 3 時間まで。自分の録音を翻訳でき、最大 100 人がお礼を送れます。","24시간에 한 번, 합계 최대 3시간입니다. 각자 녹음을 번역하고 최대 100명이 감사 인사를 남길 수 있어요.","Una vez cada 24 h, hasta 3 h en total. Otros traducen sus audios y hasta 100 personas pueden darte las gracias.","Uma vez a cada 24 h, até 3 h no total. As pessoas traduzem seus áudios e até 100 podem agradecer.","Une fois par 24 h, jusqu’à 3 h au total. Chacun peut traduire ses audios et 100 personnes peuvent vous remercier.","Einmal pro 24 Std., insgesamt bis zu 3 Std. Andere können eigene Aufnahmen übersetzen und bis zu 100 können dir danken.","Una volta ogni 24 ore, fino a 3 ore totali. Gli altri traducono i propri audio e fino a 100 persone possono ringraziarti.","Раз в 24 часа, не более 3 часов суммарно. Люди смогут переводить свои записи, а до 100 человек — поблагодарить вас.","24 घंटे में एक बार, कुल 3 घंटे तक। लोग अपनी रिकॉर्डिंग का अनुवाद कर सकते हैं और 100 लोग धन्यवाद भेज सकते हैं।","Sekali per 24 jam, total hingga 3 jam. Orang lain bisa menerjemahkan rekamannya dan hingga 100 orang bisa berterima kasih.","Mỗi 24 giờ một lần, tối đa 3 giờ tổng cộng. Khách có thể dịch bản ghi của mình và tối đa 100 người có thể gửi lời cảm ơn."],"remain":["留给自己 {0}","For you · {0}","自分用に {0}","내게 남는 시간 {0}","Para ti · {0}","Para você · {0}","Pour vous · {0}","Für dich · {0}","Per te · {0}","Для вас · {0}","आपके लिए {0}","Untuk Anda · {0}","Dành cho bạn · {0}"],"nickname":["公开昵称，留空则匿名","Public name, blank for anonymous","公開名（空欄で匿名）","공개 닉네임, 비우면 익명","Nombre público, vacío para ser anónimo","Nome público, vazio para anonimato","Nom public, vide pour rester anonyme","Öffentlicher Name, leer für anonym","Nome pubblico, lascia vuoto per anonimato","Публичное имя, пусто — анонимно","सार्वजनिक नाम, गुमनाम रहने के लिए खाली छोड़ें","Nama publik, kosongkan agar anonim","Tên công khai, để trống để ẩn danh"],"cost":["翻译和感谢语音的转写由你的 OpenAI 账户付费。时长不等于消费上限。公开昵称和时长会出现在全站公告里。","Your OpenAI account pays for translation and transcription of thanks. Time is not a spending cap. Your public name and time appear sitewide.","翻訳とお礼の文字起こしはあなたの OpenAI アカウントに課金されます。時間は金額の上限ではありません。公開名と時間を全体に告知します。","번역과 감사 음성 전사 비용은 본인 OpenAI 계정에 청구됩니다. 시간은 지출 상한이 아닙니다. 닉네임과 시간이 전체 공개됩니다.","Tu cuenta de OpenAI paga la traducción y transcripción. El tiempo no limita el gasto. Se anuncian nombre y tiempo.","Sua conta OpenAI paga a tradução e a transcrição. O tempo não limita o gasto. Nome e tempo serão anunciados.","Traduction et transcription à la charge de votre compte OpenAI. La durée ne plafonne pas les frais. Nom et durée seront publics.","Übersetzung und Transkription werden deinem OpenAI-Konto berechnet. Zeit ist kein Kostenlimit. Name und Zeit werden öffentlich angezeigt.","Traduzione e trascrizione sono a carico del tuo account OpenAI. La durata non limita la spesa. Nome e durata saranno pubblici.","Перевод и расшифровку оплачивает ваш аккаунт OpenAI. Время не ограничивает расходы. Имя и время видны всем.","अनुवाद और लिप्यंतरण का खर्च आपके OpenAI खाते से होगा। समय खर्च की सीमा नहीं है। नाम और समय सार्वजनिक होंगे।","Akun OpenAI Anda membayar terjemahan dan transkripsi. Waktu bukan batas biaya. Nama dan durasi diumumkan.","Tài khoản OpenAI của bạn trả phí dịch và chép lời. Thời lượng không giới hạn chi phí. Tên và thời lượng sẽ được công khai."],"agree":["同意 Sonora 加密托管临时翻译凭证，最长 2 小时。离开后共享仍有效，可随时停止或到期续接。","Let Sonora store the encrypted temporary grant for up to 2 hours. Sharing continues after leaving. Stop anytime or renew on expiry.","Sonora が一時認証を暗号化し最長 2 時間保管します。退出後も共有は継続し、停止・更新できます。","Sonora가 임시 인증을 암호화해 최대 2시간 보관합니다. 나가도 공유되며 중지하거나 갱신할 수 있어요.","Autorizo a Sonora a guardar el permiso temporal cifrado hasta 2 h. Sigue activo al salir. Puedo detenerlo o renovarlo.","Autorizo o armazenamento criptografado da credencial temporária por até 2 h. Continua após sair. Posso parar ou renovar.","J’autorise Sonora à conserver l’accès temporaire chiffré jusqu’à 2 h, même après mon départ. Arrêt et renouvellement possibles.","Sonora darf den temporären Zugang bis zu 2 Std. verschlüsselt speichern, auch nach Verlassen der Seite. Stopp oder Verlängerung möglich.","Autorizzo Sonora a custodire il permesso temporaneo cifrato per 2 ore, anche dopo l’uscita. Posso interrompere o rinnovare.","Разрешаю Sonora хранить временный доступ в зашифрованном виде до 2 часов, даже после выхода. Можно остановить или продлить.","Sonora को अस्थायी अनुमति 2 घंटे तक एन्क्रिप्ट करके रखने दें। बाहर जाने के बाद भी जारी रहेगा। रोक या नवीनीकृत कर सकते हैं।","Izinkan Sonora menyimpan izin sementara terenkripsi hingga 2 jam, termasuk setelah keluar. Bisa dihentikan atau diperbarui.","Cho phép Sonora lưu quyền tạm thời đã mã hóa tối đa 2 giờ, kể cả sau khi rời trang. Có thể dừng hoặc gia hạn."],"confirm":["确认分享 {0}","Share {0}","{0} を共有","{0} 공유","Compartir {0}","Compartilhar {0}","Partager {0}","{0} teilen","Condividi {0}","Поделиться · {0}","{0} बाँटें","Bagikan {0}","Chia sẻ {0}"],"balance":["剩余 {0} / {1}","{0} left of {1}","残り {0} / {1}","남은 시간 {0} / {1}","Quedan {0} de {1}","Restam {0} de {1}","Reste {0} sur {1}","{0} von {1} übrig","Restano {0} di {1}","Осталось {0} из {1}","{1} में से {0} शेष","Sisa {0} dari {1}","Còn {0} / {1}"],"renew":["续接授权","Renew access","認証を更新","인증 갱신","Renovar acceso","Renovar acesso","Renouveler","Verlängern","Rinnova","Продлить","नवीनीकरण","Perbarui","Gia hạn"],"reconnect":["请先重新连接个人 API，获取新的临时凭证。","Reconnect your personal API first for a fresh grant.","先に個人 API を再接続してください。","개인 API를 다시 연결하세요.","Reconecta tu API para renovar.","Reconecte sua API pessoal.","Reconnectez votre API personnelle.","Verbinde deine API erneut.","Ricollega la tua API.","Подключите личный API заново.","पहले अपना API फिर जोड़ें।","Hubungkan ulang API pribadi Anda.","Hãy kết nối lại API cá nhân."],"endShare":["停止共享","Stop sharing","共有を停止","공유 중지","Dejar de compartir","Parar de compartilhar","Arrêter le partage","Freigabe beenden","Interrompi","Остановить","साझा करना रोकें","Hentikan berbagi","Dừng chia sẻ"],"stopAsk":["停止新请求并删除本频道的感谢留言？已开始的请求仍可能计费。","Stop new requests and delete the room’s thanks? In-flight requests may still incur charges.","新規受付を停止してお礼を削除しますか？処理中の分は課金される場合があります。","새 요청을 막고 감사 메시지를 삭제할까요? 진행 중인 요청은 과금될 수 있습니다.","¿Detener solicitudes y borrar los mensajes? Las solicitudes en curso pueden generar cargos.","Parar e apagar as mensagens? Solicitações em andamento podem ser cobradas.","Arrêter et supprimer les messages ? Les requêtes en cours peuvent être facturées.","Anfragen stoppen und Nachrichten löschen? Laufende Anfragen können Kosten verursachen.","Fermare ed eliminare i messaggi? Le richieste in corso possono costare.","Остановить и удалить сообщения? Текущие запросы могут быть платными.","रोकें और संदेश मिटाएँ? चल रहे अनुरोध का खर्च लग सकता है।","Hentikan dan hapus pesan? Permintaan berjalan dapat dikenakan biaya.","Dừng và xóa lời nhắn? Yêu cầu đang xử lý có thể tính phí."],"stopped":["已停止共享","Sharing stopped","共有停止","공유 중지됨","Ya no se comparte","Compartilhamento encerrado","Partage arrêté","Freigabe beendet","Condivisione interrotta","Доступ закрыт","साझा करना बंद","Berbagi dihentikan","Đã dừng chia sẻ"],"notice":["{0} 向全世界分享了 {1} 的实时翻译。","{0} shared {1} of translation with the world.","{0} が世界に {1} の翻訳時間をシェアしました。","{0} 님이 세계에 번역 시간 {1}을 공유했어요.","{0} compartió {1} de traducción con el mundo.","{0} compartilhou {1} de tradução com o mundo.","{0} a offert {1} de traduction au monde entier.","{0} hat weltweit {1} Übersetzungszeit geteilt.","{0} ha condiviso {1} di traduzione con il mondo.","{0} дарит миру {1} перевода.","{0} ने दुनिया के साथ अनुवाद का {1} साझा किया।","{0} membagikan {1} terjemahan untuk dunia.","{0} đã chia sẻ {1} dịch với thế giới."],"ask":["想对 TA 说点什么吗？","What would you like to say to them?","一言伝えませんか？","한마디 전할까요?","¿Quieres decirle algo?","Quer dizer algo a essa pessoa?","Un mot à lui dire ?","Möchtest du etwas sagen?","Vuoi dire qualcosa?","Хотите что-нибудь сказать?","कुछ कहना चाहेंगे?","Ingin menyampaikan sesuatu?","Bạn muốn nhắn gì không?"],"listen":["先听听","Listen first","まず聴く","먼저 듣기","Escuchar","Ouvir","Écouter","Anhören","Ascolta","Послушать","पहले सुनें","Dengarkan","Nghe trước"],"thank":["说声谢谢","Say thanks","お礼を伝える","감사 전하기","Dar las gracias","Agradecer","Remercier","Danke sagen","Ringrazia","Поблагодарить","धन्यवाद दें","Ucapkan terima kasih","Gửi lời cảm ơn"],"use":["使用 {0} 分享的时长？这段录音会经 Sonora 发送给 OpenAI 翻译。","Use time shared by {0}? Sonora will send this clip to OpenAI for translation.","{0} の共有時間で翻訳しますか？録音は Sonora 経由で OpenAI に送られます。","{0}의 시간을 쓸까요? 녹음은 Sonora를 통해 OpenAI로 전송됩니다.","¿Usar el tiempo de {0}? Sonora enviará el audio a OpenAI para traducirlo.","Usar tempo de {0}? A Sonora enviará seu áudio à OpenAI.","Utiliser le temps de {0} ? Sonora enverra cet audio à OpenAI.","Zeit von {0} nutzen? Sonora sendet die Aufnahme an OpenAI.","Usare il tempo di {0}? Sonora invierà l’audio a OpenAI.","Использовать время от {0}? Sonora отправит запись в OpenAI.","{0} का समय इस्तेमाल करें? Sonora रिकॉर्डिंग OpenAI को भेजेगा।","Gunakan waktu dari {0}? Sonora akan mengirim audio ke OpenAI.","Dùng thời gian của {0}? Sonora sẽ gửi bản ghi cho OpenAI."],"voiceTerms":["每人一条，最长 8 秒。发送后，录音将交给 OpenAI 转写和翻译。声音、双语文字和所选国家在频道中公开，最长保留 24 小时。","One message up to 8 seconds. OpenAI transcribes and translates it. Your voice, both texts and selected country will be public in this room for up to 24 hours.","1 人 1 件、最長 8 秒。OpenAI が文字起こしと翻訳を行います。音声、両方の文と選択した国を最長 24 時間公開します。","한 사람당 8초 이내 한 번입니다. OpenAI가 전사하고 번역합니다. 음성, 원문, 번역과 선택한 국가가 최대 24시간 공개됩니다.","Un mensaje de hasta 8 s. OpenAI lo transcribe y traduce. Voz, textos y país elegido serán públicos hasta 24 h.","Uma mensagem de até 8 s. A OpenAI transcreve e traduz. Voz, textos e país escolhido serão públicos por até 24 h.","Un message de 8 s maximum. OpenAI le transcrit et le traduit. Voix, textes et pays choisi seront publics jusqu’à 24 h.","Eine Nachricht bis 8 Sek. OpenAI transkribiert und übersetzt. Stimme, beide Texte und gewähltes Land sind bis zu 24 Std. öffentlich.","Un messaggio di massimo 8 s. OpenAI lo trascrive e traduce. Voce, testi e paese scelto saranno pubblici fino a 24 ore.","Одно сообщение до 8 секунд. OpenAI расшифрует и переведёт его. Голос, тексты и выбранная страна будут общедоступны до 24 часов.","एक संदेश, अधिकतम 8 सेकंड। OpenAI इसका लिप्यंतरण और अनुवाद करेगा। आवाज़, दोनों पाठ और चुना देश 24 घंटे तक सार्वजनिक रहेंगे।","Satu pesan hingga 8 detik. OpenAI mentranskripsi dan menerjemahkan. Suara, kedua teks dan negara pilihan tampil publik hingga 24 jam.","Một lời nhắn tối đa 8 giây. OpenAI chép lời và dịch. Giọng nói, hai văn bản và quốc gia đã chọn sẽ công khai tối đa 24 giờ."],"noCountry":["不显示国家","Hide country","国を表示しない","국가 숨기기","Ocultar país","Ocultar país","Masquer le pays","Land ausblenden","Nascondi paese","Скрыть страну","देश छिपाएँ","Sembunyikan negara","Ẩn quốc gia"],"arrived":["{0} 有新留言","New voice · {0}","新しい声 · {0}","새 메시지 · {0}","Nueva voz · {0}","Nova voz · {0}","Nouvelle voix · {0}","Neue Stimme · {0}","Nuova voce · {0}","Новый голос · {0}","नई आवाज़ · {0}","Suara baru · {0}","Giọng mới · {0}"],"speaking":["正在说话 · {0}","Speaking · {0}","再生中 · {0}","말하는 중 · {0}","Hablando · {0}","Falando · {0}","En cours · {0}","Spricht · {0}","Parla · {0}","Говорит · {0}","बोल रहे हैं · {0}","Berbicara · {0}","Đang nói · {0}"],"waiting":["等待第一声感谢","Waiting for the first voice","最初の声を待っています","첫 음성을 기다리고 있어요","Esperando la primera voz","Aguardando a primeira voz","En attente de la première voix","Warten auf die erste Stimme","In attesa della prima voce","Ждём первый голос","पहली आवाज़ का इंतज़ार","Menunggu suara pertama","Đang chờ lời cảm ơn đầu tiên"],"caughtUp":["已听完，等待新的感谢","All caught up","すべて再生しました","모두 들었어요","Todo escuchado","Você ouviu tudo","Tout est écouté","Alles angehört","Hai ascoltato tutto","Всё прослушано","सभी संदेश सुन लिए","Semua sudah didengar","Đã nghe hết"],"hundred":["100 声感谢，已全部送达","All 100 voices delivered","100 人の声が届きました","100명의 목소리가 도착했어요","100 voces entregadas","100 vozes entregues","100 voix reçues","100 Stimmen angekommen","100 voci ricevute","Доставлено 100 голосов","100 आवाज़ें पहुँचीं","100 suara tersampaikan","Đã gửi đủ 100 lời cảm ơn"],"drag":["拖动旋转地球","Drag to rotate","ドラッグで回転","드래그하여 회전","Arrastra para girar","Arraste para girar","Glisser pour tourner","Zum Drehen ziehen","Trascina per ruotare","Тяните для вращения","घुमाने के लिए खींचें","Geser untuk memutar","Kéo để xoay"],"replay":["拖动旋转 · 轻点重听","Drag to rotate · Tap to replay","ドラッグで回転 · タップで再生","드래그로 회전 · 탭하여 다시 듣기","Arrastra para girar · Toca para repetir","Arraste para girar · Toque para repetir","Glisser pour tourner · Toucher pour réécouter","Ziehen zum Drehen · Tippen zum Wiederholen","Trascina per ruotare · Tocca per riascoltare","Тяните для вращения · Нажмите для повтора","खींचकर घुमाएँ · फिर सुनने के लिए टैप करें","Geser untuk memutar · Ketuk untuk mengulang","Kéo để xoay · Chạm để nghe lại"],"duplicate":["你已经留过言了。","You already left a message.","送信済みです。","이미 보냈어요.","Ya dejaste un mensaje.","Mensagem já enviada.","Déjà envoyé.","Schon gesendet.","Già inviato.","Уже отправлено.","पहले भेज चुके हैं।","Sudah dikirim.","Đã gửi rồi."],"window":["每 24 小时只能分享一次。","One share per 24 hours.","24 時間に 1 回まで。","24시간에 한 번만 가능해요.","Una vez cada 24 h.","Uma vez a cada 24 h.","Une fois par 24 h.","Einmal pro 24 Std.","Una volta ogni 24 ore.","Раз в 24 часа.","24 घंटे में एक बार।","Sekali per 24 jam.","Một lần mỗi 24 giờ."],"full":["留言已满。","No more messages can be added.","満員です。","메시지가 가득 찼어요.","No caben más mensajes.","Não há mais vagas.","Plus de place.","Keine Plätze mehr.","Posti esauriti.","Нет мест.","कोई जगह नहीं है।","Sudah penuh.","Đã hết chỗ."],"expired":["共享授权已到期。","Sharing authorization expired.","共有の認証が切れました。","공유 인증이 만료됐어요.","Permiso caducado.","A autorização expirou.","Autorisation expirée.","Berechtigung abgelaufen.","Accesso scaduto.","Срок доступа истёк.","अनुमति समाप्त।","Izin kedaluwarsa.","Quyền đã hết hạn."],"limit":["共享时长不足。","Not enough shared time.","共有時間が不足しています。","공유 시간이 부족해요.","Tiempo compartido insuficiente.","Tempo compartilhado insuficiente.","Temps partagé insuffisant.","Zu wenig geteilte Zeit.","Tempo condiviso insufficiente.","Недостаточно времени.","पर्याप्त साझा समय नहीं।","Waktu bersama tidak cukup.","Không đủ thời gian chia sẻ."],"rate":["请求较多，请稍后再试。","Busy, try again shortly.","少し後でお試しください。","잠시 후 다시 시도하세요.","Inténtalo más tarde.","Tente novamente em breve.","Réessayez plus tard.","Später erneut versuchen.","Riprova tra poco.","Повторите позже.","बाद में फिर कोशिश करें।","Coba lagi nanti.","Thử lại sau."],"upstream":["未完成翻译，请检查授权。","Translation unavailable. Check the grant.","翻訳できません。認証をご確認ください。","번역 실패. 인증을 확인하세요.","Revisa el acceso de traducción.","Verifique a permissão de tradução.","Vérifiez l’accès à la traduction.","Übersetzungszugang prüfen.","Verifica il permesso di traduzione.","Проверьте доступ к переводу.","अनुवाद अनुमति जाँचें।","Periksa izin terjemahan.","Kiểm tra quyền dịch."]},
+  const phrases = {"world":["世界回声","World Echoes","世界のこだま","세계의 메아리","Ecos del mundo","Ecos do mundo","Échos du monde","Echos der Welt","Echi dal mondo","Эхо мира","दुनिया की गूँज","Gema Dunia","Tiếng vọng thế giới"],"thanks":["谢谢","Thank you","ありがとう","고마워요","Gracias","Obrigado","Merci","Danke","Grazie","Спасибо","शुक्रिया","Terima kasih","Cảm ơn"],"anon":["匿名用户","Someone","匿名の方","익명 사용자","Alguien","Alguém","Une personne anonyme","Jemand","Una persona anonima","Аноним","किसी ने","Seseorang","Một người ẩn danh"],"question":["把翻译时长分享给全世界吗？","Share translation time with the world?","翻訳時間を世界中の人とシェアしますか？","전 세계와 번역 시간을 나눌까요?","¿Compartes tiempo de traducción con el mundo?","Compartilhar tempo de tradução com o mundo?","Partager du temps de traduction avec le monde entier ?","Übersetzungszeit weltweit teilen?","Condividere il tempo di traduzione con il mondo?","Поделиться временем перевода со всем миром?","दुनिया के साथ अनुवाद का समय बाँटें?","Bagikan waktu terjemahan ke seluruh dunia?","Chia sẻ thời gian dịch với cả thế giới?"],"terms":["每 24 小时可分享一次，所有人合计最多翻译 2 小时。最多 100 人能给你留语音。","Share once every 24 hours. Everyone shares up to 2 hours of translation, and up to 100 people can leave you a voice note.","24 時間に 1 回、合計 2 時間まで。自分の録音を翻訳でき、最大 100 人がお礼を送れます。","24시간에 한 번, 합계 최대 2시간입니다. 각자 녹음을 번역하고 최대 100명이 감사 인사를 남길 수 있어요.","Una vez cada 24 h, hasta 2 h en total. Otros traducen sus audios y hasta 100 personas pueden darte las gracias.","Uma vez a cada 24 h, até 2 h no total. As pessoas traduzem seus áudios e até 100 podem agradecer.","Une fois par 24 h, jusqu’à 2 h au total. Chacun peut traduire ses audios et 100 personnes peuvent vous remercier.","Einmal pro 24 Std., insgesamt bis zu 2 Std. Andere können eigene Aufnahmen übersetzen und bis zu 100 können dir danken.","Una volta ogni 24 ore, fino a 2 ore totali. Gli altri traducono i propri audio e fino a 100 persone possono ringraziarti.","Раз в 24 часа, суммарно до 2 часов. Гости могут переводить свои записи, а до 100 человек — оставить вам голосовое сообщение.","24 घंटे में एक बार, कुल 2 घंटे तक। लोग अपनी रिकॉर्डिंग का अनुवाद कर सकते हैं और 100 लोग धन्यवाद भेज सकते हैं।","Sekali per 24 jam, total hingga 2 jam. Orang lain bisa menerjemahkan rekamannya dan hingga 100 orang bisa berterima kasih.","Mỗi 24 giờ một lần, tối đa 2 giờ tổng cộng. Khách có thể dịch bản ghi của mình và tối đa 100 người có thể gửi lời cảm ơn."],"remain":["留给自己 {0}","For you · {0}","自分用に {0}","내게 남는 시간 {0}","Para ti · {0}","Para você · {0}","Pour vous · {0}","Für dich · {0}","Per te · {0}","Для вас · {0}","आपके लिए {0}","Untuk Anda · {0}","Dành cho bạn · {0}"],"nickname":["公开昵称，留空则匿名","Public name, blank for anonymous","公開名（空欄で匿名）","공개 닉네임, 비우면 익명","Nombre público, vacío para ser anónimo","Nome público, vazio para anonimato","Nom public, vide pour rester anonyme","Öffentlicher Name, leer für anonym","Nome pubblico, lascia vuoto per anonimato","Публичное имя, пусто — анонимно","सार्वजनिक नाम, गुमनाम रहने के लिए खाली छोड़ें","Nama publik, kosongkan agar anonim","Tên công khai, để trống để ẩn danh"],"cost":["翻译和感谢语音的转写由你的 OpenAI 账户付费。时长不等于消费上限。公开昵称和时长会出现在全站公告里。","Your OpenAI account pays for translation and transcription of thanks. Time is not a spending cap. Your public name and time appear sitewide.","翻訳とお礼の文字起こしはあなたの OpenAI アカウントに課金されます。時間は金額の上限ではありません。公開名と時間を全体に告知します。","번역과 감사 음성 전사 비용은 본인 OpenAI 계정에 청구됩니다. 시간은 지출 상한이 아닙니다. 닉네임과 시간이 전체 공개됩니다.","Tu cuenta de OpenAI paga la traducción y transcripción. El tiempo no limita el gasto. Se anuncian nombre y tiempo.","Sua conta OpenAI paga a tradução e a transcrição. O tempo não limita o gasto. Nome e tempo serão anunciados.","Traduction et transcription à la charge de votre compte OpenAI. La durée ne plafonne pas les frais. Nom et durée seront publics.","Übersetzung und Transkription werden deinem OpenAI-Konto berechnet. Zeit ist kein Kostenlimit. Name und Zeit werden öffentlich angezeigt.","Traduzione e trascrizione sono a carico del tuo account OpenAI. La durata non limita la spesa. Nome e durata saranno pubblici.","Перевод и расшифровку оплачивает ваш аккаунт OpenAI. Время не ограничивает расходы. Имя и время видны всем.","अनुवाद और लिप्यंतरण का खर्च आपके OpenAI खाते से होगा। समय खर्च की सीमा नहीं है। नाम और समय सार्वजनिक होंगे।","Akun OpenAI Anda membayar terjemahan dan transkripsi. Waktu bukan batas biaya. Nama dan durasi diumumkan.","Tài khoản OpenAI của bạn trả phí dịch và chép lời. Thời lượng không giới hạn chi phí. Tên và thời lượng sẽ được công khai."],"policy":["确认后，Sonora 会加密保存临时凭证，关闭网页后共享仍有效。额度用完或凭证到期即停，最长 2 小时。可随时停止。","Sonora encrypts and stores a temporary grant. Sharing continues if you leave and stops when time runs out or the grant expires, within 2 hours. Stop anytime.","一時認証情報を暗号化して保存します。ページを閉じても共有は続き、時間を使い切るか認証が切れると終了します。最長2時間で、いつでも停止できます。","Sonora가 임시 인증 정보를 암호화해 보관합니다. 창을 닫아도 공유가 계속되며, 시간을 다 쓰거나 인증이 만료되면 종료됩니다. 최대 2시간이며 언제든 중지할 수 있어요.","Sonora guarda el permiso temporal cifrado. Si sales, se sigue compartiendo hasta agotar el tiempo o caducar el permiso, como máximo 2 horas. Puedes parar cuando quieras.","A Sonora guarda a autorização temporária criptografada. O compartilhamento continua se você sair e termina quando o tempo acabar ou a autorização expirar, em até 2 horas. Pare quando quiser.","Sonora conserve une autorisation temporaire chiffrée. Le partage continue après votre départ et cesse dès que le temps est épuisé ou que l’autorisation expire, sous 2 h au plus. Arrêt possible à tout moment.","Sonora speichert die befristete Freigabe verschlüsselt. Die Freigabe bleibt nach dem Schließen aktiv, bis die Zeit verbraucht ist oder die Berechtigung abläuft, höchstens 2 Stunden. Du kannst sie jederzeit beenden.","Sonora conserva il permesso temporaneo cifrato. La condivisione prosegue se esci e termina quando finisce il tempo o scade il permesso, entro 2 ore. Puoi fermarla in ogni momento.","Sonora хранит временный токен в зашифрованном виде. После выхода доступ сохранится до исчерпания лимита или истечения токена, максимум на 2 часа. Его можно закрыть в любой момент.","Sonora अस्थायी अनुमति को एन्क्रिप्ट करके रखता है। पेज बंद करने पर भी साझाकरण जारी रहता है। समय खत्म होते ही या अनुमति की अवधि पूरी होते ही यह रुक जाएगा, अधिकतम 2 घंटे में। आप इसे कभी भी रोक सकते हैं।","Sonora menyimpan izin sementara secara terenkripsi. Berbagi tetap aktif setelah Anda keluar dan berhenti saat kuota habis atau izin kedaluwarsa, maksimal 2 jam. Anda bisa berhenti kapan saja.","Sonora mã hóa và lưu quyền truy cập tạm thời. Khi bạn rời trang, việc chia sẻ vẫn tiếp tục đến khi hết thời lượng hoặc quyền hết hạn, tối đa 2 giờ. Bạn có thể dừng bất cứ lúc nào."],"deadline":["最迟 {0} 结束","Ends by {0}","遅くとも {0} に終了","늦어도 {0}에 종료","Termina a más tardar a las {0}","Termina até {0}","Fin au plus tard à {0}","Endet spätestens um {0}","Termina entro le {0}","Завершится не позже {0}","अधिकतम {0} तक","Berakhir paling lambat {0}","Kết thúc muộn nhất lúc {0}"],"confirm":["确认分享 {0}","Confirm sharing {0}","{0} を共有","{0} 공유","Compartir {0}","Compartilhar {0}","Partager {0}","{0} teilen","Condividi {0}","Поделиться · {0}","{0} बाँटें","Bagikan {0}","Chia sẻ {0}"],"balance":["剩余 {0} / {1}","{0} left of {1}","残り {0} / {1}","남은 시간 {0} / {1}","Quedan {0} de {1}","Restam {0} de {1}","Reste {0} sur {1}","{0} von {1} übrig","Restano {0} di {1}","Осталось {0} из {1}","{1} में से {0} शेष","Sisa {0} dari {1}","Còn {0} / {1}"],"ended":["共享已结束","Sharing ended","共有が終了しました","공유 종료","Se dejó de compartir","Compartilhamento encerrado","Partage terminé","Freigabe beendet","Condivisione terminata","Доступ завершён","साझाकरण खत्म हो गया","Berbagi selesai","Đã kết thúc chia sẻ"],"removeRoom":["删除频道","Delete room","ルームを削除","방 삭제","Eliminar sala","Excluir sala","Supprimer le salon","Raum löschen","Elimina stanza","Удалить комнату","रूम हटाएँ","Hapus ruang","Xóa phòng"],"removeAsk":["删除频道及其中的所有感谢留言？","Delete this room and all its voice notes?","このルームとすべてのお礼の音声を削除しますか？","방과 모든 감사 음성을 삭제할까요?","¿Eliminar la sala y todas sus notas de voz?","Excluir a sala e todas as mensagens de voz?","Supprimer ce salon et tous ses messages vocaux ?","Raum und alle Sprachnachrichten löschen?","Eliminare la stanza e tutti i messaggi vocali?","Удалить комнату и все голосовые сообщения?","यह रूम और इसके सभी वॉइस मैसेज हटाएँ?","Hapus ruang ini dan semua pesan suara?","Xóa phòng này và mọi lời nhắn thoại?"],"endShare":["停止共享","Stop sharing","共有を停止","공유 중지","Dejar de compartir","Parar de compartilhar","Arrêter le partage","Freigabe beenden","Interrompi","Остановить","साझा करना रोकें","Hentikan berbagi","Dừng chia sẻ"],"stopAsk":["停止新请求并删除本频道的感谢留言？已开始的请求仍可能计费。","Stop new requests and delete the room’s thanks? In-flight requests may still incur charges.","新規受付を停止してお礼を削除しますか？処理中の分は課金される場合があります。","새 요청을 막고 감사 메시지를 삭제할까요? 진행 중인 요청은 과금될 수 있습니다.","¿Detener solicitudes y borrar los mensajes? Las solicitudes en curso pueden generar cargos.","Parar e apagar as mensagens? Solicitações em andamento podem ser cobradas.","Arrêter et supprimer les messages ? Les requêtes en cours peuvent être facturées.","Anfragen stoppen und Nachrichten löschen? Laufende Anfragen können Kosten verursachen.","Fermare ed eliminare i messaggi? Le richieste in corso possono costare.","Остановить и удалить сообщения? Текущие запросы могут быть платными.","रोकें और संदेश मिटाएँ? चल रहे अनुरोध का खर्च लग सकता है।","Hentikan dan hapus pesan? Permintaan berjalan dapat dikenakan biaya.","Dừng và xóa lời nhắn? Yêu cầu đang xử lý có thể tính phí."],"stopped":["已停止共享","Sharing stopped","共有停止","공유 중지됨","Ya no se comparte","Compartilhamento encerrado","Partage arrêté","Freigabe beendet","Condivisione interrotta","Доступ закрыт","साझा करना बंद","Berbagi dihentikan","Đã dừng chia sẻ"],"notice":["{0} 向全世界分享了 {1} 的实时翻译。","{0} shared {1} of translation with the world.","{0} が世界に {1} の翻訳時間をシェアしました。","{0} 님이 세계에 번역 시간 {1}을 공유했어요.","{0} compartió {1} de traducción con el mundo.","{0} compartilhou {1} de tradução com o mundo.","{0} a offert {1} de traduction au monde entier.","{0} hat weltweit {1} Übersetzungszeit geteilt.","{0} ha condiviso {1} di traduzione con il mondo.","{0} дарит миру {1} перевода.","{0} ने दुनिया के साथ अनुवाद का {1} साझा किया।","{0} membagikan {1} terjemahan untuk dunia.","{0} đã chia sẻ {1} dịch với thế giới."],"ask":["想对 TA 说点什么吗？","What would you like to say to them?","一言伝えませんか？","한마디 전할까요?","¿Quieres decirle algo?","Quer dizer algo a essa pessoa?","Un mot à lui dire ?","Möchtest du etwas sagen?","Vuoi dire qualcosa?","Хотите что-нибудь сказать?","कुछ कहना चाहेंगे?","Ingin menyampaikan sesuatu?","Bạn muốn nhắn gì không?"],"listen":["先听听","Listen first","まず聴く","먼저 듣기","Escuchar","Ouvir","Écouter","Anhören","Ascolta","Послушать","पहले सुनें","Dengarkan","Nghe trước"],"thank":["说声谢谢","Say thanks","お礼を伝える","감사 전하기","Dar las gracias","Agradecer","Remercier","Danke sagen","Ringrazia","Поблагодарить","धन्यवाद दें","Ucapkan terima kasih","Gửi lời cảm ơn"],"use":["使用 {0} 分享的时长？这段录音会经 Sonora 发送给 OpenAI 翻译。","Use time shared by {0}? Sonora will send this clip to OpenAI for translation.","{0} の共有時間で翻訳しますか？録音は Sonora 経由で OpenAI に送られます。","{0}의 시간을 쓸까요? 녹음은 Sonora를 통해 OpenAI로 전송됩니다.","¿Usar el tiempo de {0}? Sonora enviará el audio a OpenAI para traducirlo.","Usar tempo de {0}? A Sonora enviará seu áudio à OpenAI.","Utiliser le temps de {0} ? Sonora enverra cet audio à OpenAI.","Zeit von {0} nutzen? Sonora sendet die Aufnahme an OpenAI.","Usare il tempo di {0}? Sonora invierà l’audio a OpenAI.","Использовать время от {0}? Sonora отправит запись в OpenAI.","{0} का समय इस्तेमाल करें? Sonora रिकॉर्डिंग OpenAI को भेजेगा।","Gunakan waktu dari {0}? Sonora akan mengirim audio ke OpenAI.","Dùng thời gian của {0}? Sonora sẽ gửi bản ghi cho OpenAI."],"voiceTerms":["每人一条，最长 8 秒。发送后，录音将交给 OpenAI 转写和翻译。声音、双语文字和所选国家在频道中公开，最长保留 24 小时。","One message up to 8 seconds. OpenAI transcribes and translates it. Your voice, both texts and selected country will be public in this room for up to 24 hours.","1 人 1 件、最長 8 秒。OpenAI が文字起こしと翻訳を行います。音声、両方の文と選択した国を最長 24 時間公開します。","한 사람당 8초 이내 한 번입니다. OpenAI가 전사하고 번역합니다. 음성, 원문, 번역과 선택한 국가가 최대 24시간 공개됩니다.","Un mensaje de hasta 8 s. OpenAI lo transcribe y traduce. Voz, textos y país elegido serán públicos hasta 24 h.","Uma mensagem de até 8 s. A OpenAI transcreve e traduz. Voz, textos e país escolhido serão públicos por até 24 h.","Un message de 8 s maximum. OpenAI le transcrit et le traduit. Voix, textes et pays choisi seront publics jusqu’à 24 h.","Eine Nachricht bis 8 Sek. OpenAI transkribiert und übersetzt. Stimme, beide Texte und gewähltes Land sind bis zu 24 Std. öffentlich.","Un messaggio di massimo 8 s. OpenAI lo trascrive e traduce. Voce, testi e paese scelto saranno pubblici fino a 24 ore.","Одно сообщение до 8 секунд. OpenAI расшифрует и переведёт его. Голос, тексты и выбранная страна будут общедоступны до 24 часов.","एक संदेश, अधिकतम 8 सेकंड। OpenAI इसका लिप्यंतरण और अनुवाद करेगा। आवाज़, दोनों पाठ और चुना देश 24 घंटे तक सार्वजनिक रहेंगे।","Satu pesan hingga 8 detik. OpenAI mentranskripsi dan menerjemahkan. Suara, kedua teks dan negara pilihan tampil publik hingga 24 jam.","Một lời nhắn tối đa 8 giây. OpenAI chép lời và dịch. Giọng nói, hai văn bản và quốc gia đã chọn sẽ công khai tối đa 24 giờ."],"noCountry":["不显示国家","Hide country","国を表示しない","국가 숨기기","Ocultar país","Ocultar país","Masquer le pays","Land ausblenden","Nascondi paese","Скрыть страну","देश छिपाएँ","Sembunyikan negara","Ẩn quốc gia"],"arrived":["{0} 有新留言","New voice · {0}","新しい声 · {0}","새 메시지 · {0}","Nueva voz · {0}","Nova voz · {0}","Nouvelle voix · {0}","Neue Stimme · {0}","Nuova voce · {0}","Новый голос · {0}","नई आवाज़ · {0}","Suara baru · {0}","Giọng mới · {0}"],"speaking":["正在说话 · {0}","Speaking · {0}","再生中 · {0}","말하는 중 · {0}","Hablando · {0}","Falando · {0}","En cours · {0}","Spricht · {0}","Parla · {0}","Говорит · {0}","बोल रहे हैं · {0}","Berbicara · {0}","Đang nói · {0}"],"waiting":["等待第一声感谢","Waiting for the first voice","最初の声を待っています","첫 음성을 기다리고 있어요","Esperando la primera voz","Aguardando a primeira voz","En attente de la première voix","Warten auf die erste Stimme","In attesa della prima voce","Ждём первый голос","पहली आवाज़ का इंतज़ार","Menunggu suara pertama","Đang chờ lời cảm ơn đầu tiên"],"caughtUp":["已听完，等待新的感谢","All caught up","すべて再生しました","모두 들었어요","Todo escuchado","Você ouviu tudo","Tout est écouté","Alles angehört","Hai ascoltato tutto","Всё прослушано","सभी संदेश सुन लिए","Semua sudah didengar","Đã nghe hết"],"hundred":["100 声感谢，已全部送达","All 100 voices delivered","100 人の声が届きました","100명의 목소리가 도착했어요","100 voces entregadas","100 vozes entregues","100 voix reçues","100 Stimmen angekommen","100 voci ricevute","Доставлено 100 голосов","100 आवाज़ें पहुँचीं","100 suara tersampaikan","Đã gửi đủ 100 lời cảm ơn"],"drag":["拖动旋转地球","Drag to rotate","ドラッグで回転","드래그하여 회전","Arrastra para girar","Arraste para girar","Glisser pour tourner","Zum Drehen ziehen","Trascina per ruotare","Тяните для вращения","घुमाने के लिए खींचें","Geser untuk memutar","Kéo để xoay"],"replay":["拖动旋转 · 轻点重听","Drag to rotate · Tap to replay","ドラッグで回転 · タップで再生","드래그로 회전 · 탭하여 다시 듣기","Arrastra para girar · Toca para repetir","Arraste para girar · Toque para repetir","Glisser pour tourner · Toucher pour réécouter","Ziehen zum Drehen · Tippen zum Wiederholen","Trascina per ruotare · Tocca per riascoltare","Тяните для вращения · Нажмите для повтора","खींचकर घुमाएँ · फिर सुनने के लिए टैप करें","Geser untuk memutar · Ketuk untuk mengulang","Kéo để xoay · Chạm để nghe lại"],"duplicate":["你已经留过言了。","You already left a message.","送信済みです。","이미 보냈어요.","Ya dejaste un mensaje.","Mensagem já enviada.","Déjà envoyé.","Schon gesendet.","Già inviato.","Уже отправлено.","पहले भेज चुके हैं।","Sudah dikirim.","Đã gửi rồi."],"window":["每 24 小时只能分享一次。","One share per 24 hours.","24 時間に 1 回まで。","24시간에 한 번만 가능해요.","Una vez cada 24 h.","Uma vez a cada 24 h.","Une fois par 24 h.","Einmal pro 24 Std.","Una volta ogni 24 ore.","Раз в 24 часа.","24 घंटे में एक बार।","Sekali per 24 jam.","Một lần mỗi 24 giờ."],"full":["留言已满。","No more messages can be added.","満員です。","메시지가 가득 찼어요.","No caben más mensajes.","Não há mais vagas.","Plus de place.","Keine Plätze mehr.","Posti esauriti.","Нет мест.","कोई जगह नहीं है।","Sudah penuh.","Đã hết chỗ."],"expired":["共享授权已到期。","Sharing authorization expired.","共有の認証が切れました。","공유 인증이 만료됐어요.","Permiso caducado.","A autorização expirou.","Autorisation expirée.","Berechtigung abgelaufen.","Accesso scaduto.","Срок доступа истёк.","अनुमति समाप्त।","Izin kedaluwarsa.","Quyền đã hết hạn."],"limit":["共享时长不足。","Not enough shared time.","共有時間が不足しています。","공유 시간이 부족해요.","Tiempo compartido insuficiente.","Tempo compartilhado insuficiente.","Temps partagé insuffisant.","Zu wenig geteilte Zeit.","Tempo condiviso insufficiente.","Недостаточно времени.","पर्याप्त साझा समय नहीं।","Waktu bersama tidak cukup.","Không đủ thời gian chia sẻ."],"rate":["请求较多，请稍后再试。","Busy, try again shortly.","少し後でお試しください。","잠시 후 다시 시도하세요.","Inténtalo más tarde.","Tente novamente em breve.","Réessayez plus tard.","Später erneut versuchen.","Riprova tra poco.","Повторите позже.","बाद में फिर कोशिश करें।","Coba lagi nanti.","Thử lại sau."],"upstream":["未完成翻译，请检查授权。","Translation unavailable. Check the grant.","翻訳できません。認証をご確認ください。","번역 실패. 인증을 확인하세요.","Revisa el acceso de traducción.","Verifique a permissão de tradução.","Vérifiez l’accès à la traduction.","Übersetzungszugang prüfen.","Verifica il permesso di traduzione.","Проверьте доступ к переводу.","अनुवाद अनुमति जाँचें।","Periksa izin terjemahan.","Kiểm tra quyền dịch."]},
     centers = {"ZW":[29.93,-18.91],"ZM":[26.4,-14.66],"YE":[45.87,15.33],"VN":[105.39,21.72],"VE":[-64.6,7.18],"VA":[12.45,41.9],"VU":[166.91,-15.37],"UZ":[64.01,41.69],"UY":[-55.97,-32.96],"FM":[158.23,6.89],"MH":[171.19,7.08],"MP":[145.73,15.19],"VI":[-64.78,17.75],"GU":[144.7,13.35],"AS":[-170.75,-14.33],"PR":[-66.48,18.23],"US":[-97.48,39.54],"GS":[-31.06,-55.68],"IO":[71.35,-6.19],"SH":[-5.71,-15.95],"PN":[-128.32,-24.36],"AI":[-63.03,18.24],"FK":[-58.74,-51.61],"KY":[-81.24,19.32],"BM":[-64.76,32.3],"VG":[-64.64,18.43],"TC":[-71.75,21.82],"MS":[-62.19,16.74],"JE":[-2.09,49.22],"GG":[-2.56,49.46],"IM":[-4.53,54.22],"GB":[-2.12,54.4],"AE":[54.55,23.47],"UA":[32.14,49.72],"UG":[32.95,1.97],"TM":[58.68,39.86],"TR":[34.51,39.35],"TN":[9.01,33.69],"TT":[-60.92,11],"TO":[-175.16,-21.21],"TG":[1.06,8.81],"TL":[125.85,-8.8],"TH":[101.07,15.46],"TZ":[34.96,-6.05],"TJ":[72.59,38.2],"TW":[120.87,23.65],"SY":[38.28,35.01],"CH":[7.46,46.72],"SE":[19.02,65.86],"SZ":[31.47,-26.53],"SR":[-55.91,4.14],"SS":[30.39,7.23],"SD":[29.26,16.33],"LK":[80.7,7.58],"ES":[-3.46,40.09],"KR":[128.13,36.38],"ZA":[23.67,-29.71],"SO":[45.19,3.57],"SB":[159.17,-8.03],"SK":[19.05,48.73],"SI":[14.92,46.06],"SG":[103.82,1.37],"SL":[-11.76,8.62],"SC":[55.48,-4.68],"RS":[20.79,44.19],"SN":[-14.78,15.14],"SA":[44.7,23.81],"ST":[7.02,0.97],"SM":[12.44,43.93],"WS":[-172.44,-13.64],"VC":[-61.34,13.09],"LC":[-60.98,13.89],"KN":[-62.76,17.34],"RW":[30.1,-1.9],"RU":[44.69,58.25],"RO":[24.97,45.73],"QA":[51.14,25.24],"PT":[-8.27,39.61],"PL":[19.49,51.99],"PH":[122.47,11.2],"PE":[-72.9,-12.98],"PY":[-60.15,-21.67],"PG":[143.91,-5.7],"PA":[-80.35,8.72],"PW":[134.58,7.52],"PK":[68.55,29.33],"OM":[57.34,22.12],"NO":[9.68,61.36],"KP":[126.44,39.89],"NG":[7.5,9.44],"NE":[9.5,17.45],"NI":[-85.07,12.67],"NZ":[172.79,-39.76],"NU":[-169.86,-19.05],"CK":[-159.79,-21.22],"NL":[5.61,52.42],"AW":[-69.97,12.52],"CW":[-68.92,12.15],"NP":[83.64,28.3],"NR":[166.93,-0.52],"NA":[17.11,-20.58],"MZ":[37.84,-13.94],"MA":[-7.19,31.65],"EH":[-12.63,23.97],"ME":[19.14,42.8],"MN":[104.15,46],"MD":[28.49,47.43],"MC":[7.4,43.74],"MX":[-102.29,23.92],"MU":[57.57,-20.3],"MR":[-9.74,19.59],"MT":[14.43,35.89],"ML":[-2.04,18.69],"MV":[73.51,4.17],"MY":[113.84,2.53],"MW":[33.61,-13.39],"MG":[46.7,-18.63],"MK":[21.56,41.56],"LU":[6.08,49.73],"LT":[24.09,55.1],"LI":[9.56,47.11],"LY":[18.01,26.64],"LR":[-9.46,6.45],"LS":[28.25,-29.48],"LB":[35.99,34.13],"LV":[25.46,57.07],"LA":[102.53,19.43],"KG":[74.53,41.67],"KW":[47.31,29.41],"XK":[20.86,42.59],"KI":[-157.38,1.82],"KE":[37.91,0.55],"KZ":[68.69,49.05],"JO":[36.38,30.81],"JP":[138.44,36.14],"JM":[-77.32,18.14],"IT":[11.08,44.73],"IL":[34.85,30.91],"PS":[35.29,32.05],"IE":[-7.8,53.08],"IQ":[43.26,33.09],"IR":[54.93,32.17],"ID":[101.89,-0.95],"IN":[79.36,22.69],"IS":[-18.67,64.78],"HU":[19.45,47.09],"HN":[-86.89,14.79],"HT":[-72.22,19.26],"GY":[-58.94,5.12],"GW":[-14.52,12.16],"GN":[-10.02,10.62],"GT":[-90.5,14.98],"GD":[-61.68,12.11],"GR":[21.73,39.49],"GH":[-1.04,7.72],"DE":[9.68,50.96],"GE":[43.74,41.87],"GM":[-15,13.64],"GA":[11.84,-0.44],"FR":[2.55,46.7],"PM":[-56.33,47.04],"WF":[-178.14,-14.29],"MF":[-63.05,18.08],"BL":[-62.83,17.9],"PF":[-149.46,-17.63],"NC":[165.08,-21.06],"TF":[69.12,-49.3],"AX":[19.87,60.16],"FI":[27.28,63.25],"FJ":[177.98,-17.83],"ET":[39.09,8.03],"EE":[25.87,58.72],"ER":[38.29,15.79],"GQ":[8.99,2.33],"SV":[-88.89,13.69],"EG":[29.45,26.19],"EC":[-78.19,-1.26],"DO":[-70.65,19.1],"DM":[-61.34,15.46],"DJ":[42.5,11.98],"GL":[-39.34,74.32],"FO":[-7.06,62.19],"DK":[9.02,55.97],"CZ":[15.38,49.88],"CY":[33.08,34.91],"CU":[-77.98,21.33],"HR":[16.37,45.81],"CI":[-5.57,7.49],"CR":[-84.08,10.07],"CD":[23.46,-1.86],"CG":[15.9,0.14],"KM":[43.32,-11.73],"CO":[-73.17,3.37],"CN":[106.34,32.5],"MO":[113.56,22.13],"HK":[114.1,22.45],"CL":[-72.32,-38.15],"TD":[18.65,15.14],"CF":[20.91,6.99],"CV":[-23.64,15.07],"CA":[-101.91,60.32],"CM":[12.47,4.59],"KH":[104.5,12.65],"MM":[95.8,21.57],"BI":[29.92,-3.33],"BF":[-1.36,12.67],"BG":[25.16,42.51],"BN":[114.55,4.45],"BR":[-49.56,-12.1],"BW":[24.18,-22.1],"BA":[18.07,44.09],"BO":[-64.59,-16.67],"BT":[90.04,27.54],"BJ":[2.35,10.32],"BZ":[-88.71,17.2],"BE":[4.8,50.79],"BY":[28.42,53.82],"BB":[-59.57,13.16],"BD":[89.68,24.21],"BH":[50.55,26.06],"BS":[-77.15,26.4],"AZ":[47.21,40.4],"AT":[14.13,47.52],"AU":[134.05,-24.13],"HM":[73.51,-53.1],"NF":[167.95,-29.03],"AM":[44.8,40.46],"AR":[-64.17,-33.5],"AG":[-61.79,17.35],"AO":[17.98,-12.18],"AD":[1.54,42.55],"DZ":[2.81,27.4],"AL":[20.11,40.65],"AF":[66.5,34.16],"AQ":[35.89,-79.84],"SX":[-63.07,18.04],"TV":[179.21,-8.51]};
   const tr = (key, ...values) =>
     phrases[key][langKeys.indexOf(locale)].replace(/\{(\d)\}/g, (_, n) => values[n]);
@@ -9088,6 +9082,11 @@ const worldEchoes = (() => {
     }).format(Math.floor(ms / (seconds ? 1000 : 60000)));
   }
   const anonymous = (s) => s.alias || tr("anon");
+  function deadlineLabel(until) {
+    return tr("deadline", new Date(until).toLocaleTimeString(languages[locale].tag, {
+      hour: "2-digit", minute: "2-digit",
+    }));
+  }
   const banner = $(".echoNotice"),
     dialog = $(".echoRoom"),
     sheet = $(".echoComposer");
@@ -9095,8 +9094,8 @@ const worldEchoes = (() => {
     !!s && !s.stopped && Date.parse(s.authorized_until) > Date.now() && s.spent < s.allowance;
   const visible = (s) => !!s && !s.stopped && Date.parse(s.ends_at) > Date.now();
   const ignored = new Set(),
-    sent = new Set(),
-    panels = new WeakMap();
+    sent = new Set();
+  let deadlineTimer;
   let owned = null,
     offers = [],
     display = "",
@@ -9195,6 +9194,18 @@ const worldEchoes = (() => {
         sent.clear();
       }
       offers = data;
+      if (owned?.settled) await personal.releaseShare(owned).catch(() => {});
+      clearTimeout(deadlineTimer);
+      const now = Date.now();
+      const deadlines = [...offers, owned].filter(available).map(s => Date.parse(s.authorized_until));
+      if (deadlines.length) {
+        deadlineTimer = setTimeout(() => {
+          present();
+          if (dialog.open) roomActions();
+          if (supportDialog.open) showAccount();
+          refresh();
+        }, Math.max(0, Math.min(...deadlines) - now) + 50);
+      }
       present();
       if (currentRoom) {
         const next = offers.find((s) => s.id === currentRoom.id);
@@ -9238,7 +9249,7 @@ const worldEchoes = (() => {
       if (event.new.share_id === currentRoom?.id) syncRoom();
     } else refresh();
   }
-  function selector(parent, balance, updated) {
+  function selector(parent, balance, updated, deadline) {
     const area = el(parent, "div", "echoSelector");
     const toggle = button(area, "echoShare", "", "Share", () => {
       panel.hidden = !panel.hidden;
@@ -9257,7 +9268,7 @@ const worldEchoes = (() => {
     el(panel, "p", "", tr("terms"));
     const group = el(panel, "div", "echoMinutes");
     let amount = 1800000;
-    const buttons = [10, 30, 60, 180].map((minutes) => {
+    const buttons = [10, 30, 60, 120].map((minutes) => {
       const btn = button(
         group,
         "",
@@ -9273,23 +9284,16 @@ const worldEchoes = (() => {
       return btn;
     });
     const rest = el(panel, "small", "echoRemaining");
+    if (deadline) el(panel, "small", "echoDeadline", deadlineLabel(deadline));
     const name = el(panel, "input", "echoName");
     name.placeholder = tr("nickname");
     name.setAttribute("aria-label", name.placeholder);
     name.maxLength = 16;
     name.autocomplete = "off";
     name.spellcheck = false;
-    const wording = el(panel, "small", "", tr("cost"));
-    const confirm = el(panel, "label", "echoAgree");
-    const agree = el(confirm, "input");
-    agree.type = "checkbox";
-    agree.autocomplete = "off";
-    el(confirm, "span", "", tr("agree"));
-    name.oninput = () => {
-      agree.checked = false;
-      updated?.();
-    };
-    agree.onchange = () => updated?.();
+    el(panel, "small", "", tr("cost"));
+    el(panel, "small", "echoPolicy", tr("policy"));
+    name.oninput = () => updated?.();
     function update() {
       const left = balance();
       if (amount > left) amount = left >= 600000 ? 600000 : 0;
@@ -9298,8 +9302,6 @@ const worldEchoes = (() => {
         btn.setAttribute("aria-pressed", String(+btn.dataset.ms === amount));
       }
       rest.textContent = amount ? tr("remain", timeText(left - amount)) : msg("notEnoughTime");
-      wording.textContent = tr("cost");
-      agree.checked = false;
     }
     update();
     return {
@@ -9308,17 +9310,17 @@ const worldEchoes = (() => {
       valid: () =>
         panel.hidden ||
         (!!amount &&
-          agree.checked &&
+          (!deadline || Date.now() + 10000 < deadline) &&
           !/(sk-|ek_|sb_secret_)|[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/i.test(name.value)),
       label: () => tr("confirm", timeText(amount)),
       plan: () => (panel.hidden ? null : { alias: name.value.trim(), ms: amount, lang: locale }),
     };
   }
-  async function activate(session, plan, renew = false) {
+  async function activate(session, plan) {
     await forum.identify();
-    const id = renew ? owned.id : crypto.randomUUID();
-    const response = await session.sponsor(plan.ms, renew, (credential) =>
-      invoke({ ...plan, id, op: renew ? "renew" : "create", ...credential }),
+    const id = crypto.randomUUID();
+    const response = await session.sponsor(plan.ms, (credential) =>
+      invoke({ ...plan, id, op: "create", ...credential }),
     );
     owned = response;
     await refresh();
@@ -9326,8 +9328,7 @@ const worldEchoes = (() => {
   }
   function showAccount() {
     const area = $(".echoAccount", supportDialog);
-    if (!area || !panels.has(area)) return;
-    const { session, release } = panels.get(area);
+    if (!area) return;
     if (!owned) {
       area.hidden = true;
       area.replaceChildren();
@@ -9341,49 +9342,27 @@ const worldEchoes = (() => {
       status,
       "small",
       "",
-      s.stopped ? tr("stopped") : tr("balance", timeText(s.allowance - s.spent), timeText(s.allowance)),
+      s.stopped
+        ? tr("stopped")
+        : available(s)
+          ? tr("balance", timeText(s.allowance - s.spent), timeText(s.allowance))
+          : tr("ended"),
     );
-    if (visible(s)) {
+    if (available(s)) {
       const meter = el(status, "progress", "meter");
       meter.max = s.allowance;
       meter.value = s.allowance - s.spent;
       meter.setAttribute("aria-label", msg("audioRemaining"));
-      el(
-        status,
-        "small",
-        "",
-        Date.parse(s.authorized_until) <= Date.now()
-          ? tr("expired")
-          : msg(
-              "untilTime",
-              new Date(s.authorized_until).toLocaleTimeString(languages[locale].tag, {
-                hour: "2-digit",
-                minute: "2-digit",
-              }),
-            ),
-      );
+      el(status, "small", "", deadlineLabel(s.authorized_until));
+    }
+    if (visible(s)) {
       const tools = el(status, "div", "echoActions");
       button(tools, "echoLink", "play", tr("world") + " · " + s.voices + "/100", () => openRoom(s, false));
-      if (s.spent < s.allowance && Date.parse(s.authorized_until) - Date.now() < 600000) {
-        button(tools, "echoLink", "", tr("renew"), async () => {
-          if (!session || session.end <= Date.parse(s.authorized_until) + 10000) {
-            window.alert(tr("reconnect"));
-            return;
-          }
-          if (!window.confirm(tr("terms") + "\n" + tr("agree"))) return;
-          try {
-            await activate(session, { lang: s.lang }, true);
-            showAccount();
-          } catch (e) {
-            window.alert(failText(e));
-          }
-        });
-      }
-      button(tools, "echoLink", "", tr("endShare"), async () => {
-        if (!window.confirm(tr("stopAsk"))) return;
+      button(tools, "echoLink", "", tr(available(s) ? "endShare" : "removeRoom"), async () => {
+        if (!window.confirm(tr(available(s) ? "stopAsk" : "removeAsk"))) return;
         try {
           owned = await invoke({ op: "stop", id: s.id });
-          await release(owned);
+          await personal.releaseShare(owned);
           await refresh();
         } catch (e) {
           window.alert(failText(e));
@@ -9392,10 +9371,9 @@ const worldEchoes = (() => {
     }
     area.replaceChildren(status);
   }
-  function account(parent, session, release) {
+  function account(parent) {
     const area = el(parent, "div", "echoAccount");
     area.hidden = true;
-    panels.set(area, { session, release });
     showAccount();
     el(parent, "details", "echoLibrary");
     showRooms();
@@ -10535,7 +10513,6 @@ window.addEventListener("pagehide", () => {
     translate,
     failText,
     hasShare: () => !!owned,
-    terms: () => tr("agree"),
   };
 })();
 
@@ -10906,6 +10883,7 @@ function createUsageWindow({ storage, locks, now = Date.now }) {
       used > hours * hourMs ||
       !Number.isSafeInteger(shared) ||
       shared < 0 ||
+      // Keep previously saved three-hour reservations readable until their window closes.
       shared > Math.min(used, 3 * hourMs)
     )
       throw Error("invalid allowance");
@@ -10952,7 +10930,7 @@ function createUsageWindow({ storage, locks, now = Date.now }) {
         !r ||
         r.start !== start ||
         r.shared ||
-        ![600000, 1800000, 3600000, 10800000].includes(amount) ||
+        ![600000, 1800000, 3600000, 7200000].includes(amount) ||
         amount > r.left ||
         now() >= r.until
       )
@@ -11017,13 +10995,12 @@ async function translationAllowance(ledger, hours, credential, accept) {
       return left > 0 || current.shared > 0;
     },
     // Only called by the separate final Share confirmation. Never exports a project key.
-    async sponsor(amount, renew, commit) {
+    async sponsor(amount, commit) {
       const send = (r) => {
         if (!active || !token || Date.now() + 10000 >= end || !r || r.start !== record.start)
           throw Object.assign(Error("expired"), { rejected: true });
         return commit({ token, expires: end, until: r.until, left: r.left });
       };
-      if (renew) return send(ledger.current());
       return ledger.pledge(record.start, amount, send);
     },
     async reserve(duration) {
@@ -11384,7 +11361,8 @@ function directSetup() {
   const sharing =
     existing?.shared || worldEchoes.hasShare()
       ? null
-      : worldEchoes.selector(setup, () => existing?.left ?? selectedHours * hourMs, enforceLimits);
+      : worldEchoes.selector(setup, () => existing?.left ?? selectedHours * hourMs, enforceLimits,
+        existing && existing.until < Date.now() + 2 * hourMs ? existing.until : null);
   const warning = el(setup, "section", "keyChecks");
   const title = el(warning, "div", "checkTitle");
   title.append(icon("key"));
@@ -11445,6 +11423,7 @@ function directStatus() {
         submit.disabled = !sharing.valid();
         submit.textContent = sharing.label();
       },
+      grantSession.end,
     );
     const submit = button(supportDialog, "pill directSubmit", "", sharing.label(), async () => {
       if (!sharing.valid() || busy || !sharing.active()) return;
@@ -11465,7 +11444,7 @@ function directStatus() {
     supportDialog,
     "div",
     "disclaimer",
-    msg("dayTerms") + " " + (worldEchoes.hasShare() ? worldEchoes.terms() : msg("directEnd")),
+    msg("dayTerms") + (worldEchoes.hasShare() ? "" : " " + msg("directEnd")),
   );
   platformLink(note, msg("openPlatform"));
 }
@@ -11625,18 +11604,21 @@ personalBudget.addEventListener("click", openPanel);
     linked = busy = false;
     clearDirect();
   }
+  // Settle the original browser's reservation once. Expiry preserves the public recordings.
+  async function releaseShare(share) {
+    if (!securePage) return;
+    const released = await dailyLedger().release(Date.parse(share.ends_at), share.allowance, share.spent);
+    if (!released) return;
+    if (grantSession && !grantSession.refresh()) forget();
+    reload();
+  }
   function render() {
     const title = el(supportDialog, "h2", "", msg("personalApi"));
     title.id = "vc-panel-title";
     const provider = el(supportDialog, "div", "apiProvider");
     el(provider, "span", "", msg("openaiOnly"));
     el(provider, "code", "", "gpt-realtime-translate");
-    if (securePage)
-      worldEchoes.account(supportDialog, grantSession, async (share) => {
-        await dailyLedger().release(Date.parse(share.ends_at), share.allowance, share.spent);
-        grantSession?.refresh();
-        reload();
-      });
+    if (securePage) worldEchoes.account(supportDialog);
     if (!linked) return directSetup();
     const state = el(supportDialog, "div", "apiState linked");
     el(state, "i");
@@ -11698,6 +11680,7 @@ personalBudget.addEventListener("click", openPanel);
   return {
     sync,
     render,
+    releaseShare,
     addTranslation,
     show() {
       disposeField();

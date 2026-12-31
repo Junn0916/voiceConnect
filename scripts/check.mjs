@@ -114,6 +114,13 @@ assert.ok(direct.includes("https://api.openai.com/v1/realtime/translations/calls
 assert.match(js, /setAttribute\("sandbox",\s*"allow-scripts"\)/);
 assert.equal(Array.from(js.matchAll(/\bfetch\s*\(/g)).length, 4);
 assert.doesNotMatch(html, /SONORA_ECHO_SEAL|__ECHO_[A-Z_]+__|__EARTH__|__COUNTRIES__/);
+const shareUI = read("src", "echoes.js");
+assert.ok(shareUI.includes("[10, 30, 60, 120]"));
+assert.doesNotMatch(shareUI, /echoAgree|op: "renew"|tr\("renew"\)|\.type = "checkbox"/);
+const shareText = json("src", "echo-ui.json");
+assert.ok(shareText.terms.every(s => s.includes("2") && !s.includes("3")));
+assert.ok(shareText.policy.every(s => s.includes("2")));
+assert.ok(shareText.confirm.every(s => s.includes("{0}")));
 for (const [key,labels] of Object.entries(json("src","echo-ui.json"))) {
   assert.equal(labels.length, keys.length, key);
   const args = s => [...s.matchAll(/\{\d\}/g)].map(x=>x[0]).sort().join(",");

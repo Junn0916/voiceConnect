@@ -60,18 +60,21 @@ const personal = (() => {
     linked = busy = false;
     clearDirect();
   }
+  // Settle the original browser's reservation once. Expiry preserves the public recordings.
+  async function releaseShare(share) {
+    if (!securePage) return;
+    const released = await dailyLedger().release(Date.parse(share.ends_at), share.allowance, share.spent);
+    if (!released) return;
+    if (grantSession && !grantSession.refresh()) forget();
+    reload();
+  }
   function render() {
     const title = el(supportDialog, "h2", "", msg("personalApi"));
     title.id = "vc-panel-title";
     const provider = el(supportDialog, "div", "apiProvider");
     el(provider, "span", "", msg("openaiOnly"));
     el(provider, "code", "", "gpt-realtime-translate");
-    if (securePage)
-      worldEchoes.account(supportDialog, grantSession, async (share) => {
-        await dailyLedger().release(Date.parse(share.ends_at), share.allowance, share.spent);
-        grantSession?.refresh();
-        reload();
-      });
+    if (securePage) worldEchoes.account(supportDialog);
     if (!linked) return directSetup();
     const state = el(supportDialog, "div", "apiState linked");
     el(state, "i");
@@ -133,6 +136,7 @@ const personal = (() => {
   return {
     sync,
     render,
+    releaseShare,
     addTranslation,
     show() {
       disposeField();

@@ -32,13 +32,12 @@ async function translationAllowance(ledger, hours, credential, accept) {
       return left > 0 || current.shared > 0;
     },
     // Only called by the separate final Share confirmation. Never exports a project key.
-    async sponsor(amount, renew, commit) {
+    async sponsor(amount, commit) {
       const send = (r) => {
         if (!active || !token || Date.now() + 10000 >= end || !r || r.start !== record.start)
           throw Object.assign(Error("expired"), { rejected: true });
         return commit({ token, expires: end, until: r.until, left: r.left });
       };
-      if (renew) return send(ledger.current());
       return ledger.pledge(record.start, amount, send);
     },
     async reserve(duration) {

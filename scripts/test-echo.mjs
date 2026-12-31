@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { Mp3Encoder } from "@breezystack/lamejs";
-import { handleEcho } from "../supabase/functions/sonora-echo/handler.mjs";
+import { handleEcho, streamClip } from "../supabase/functions/sonora-echo/handler.mjs";
 
 const db = new PGlite(),
   uid = () => crypto.randomUUID();
@@ -82,11 +82,14 @@ try {
       "utf8",
     ),
   );
+  await db.exec(readFileSync(
+    new URL("../supabase/migrations/20261231103242_sonora_two_hour_shares.sql", import.meta.url), "utf8",
+  ));
   await db.exec("set role service_role");
   const create = {
     op: "create",
     id: sid,
-    ms: 10800000,
+    ms: 7200000,
     left: 10800000,
     token,
     alias: "Test",
@@ -97,10 +100,21 @@ try {
   assert.equal((await invoke(owner, { ...create, token: "sk-rejected" })).error, "expired");
   assert.equal((await invoke(owner, { ...create, left: 3599999 })).error, "limit");
   assert.equal((await invoke(owner, { ...create, ms: 10800001, left: 20000000 })).error, "limit");
-  assert.equal((await invoke(owner, create)).allowance, 10800000);
+  const noCall = () => assert.fail("invalid shares cannot start a translation session");
+  assert.equal((await invoke(owner, { ...create, ms: 10800000 }, null, noCall)).error, "limit");
+  assert.equal((await invoke(owner, { ...create, ms: 7200001 }, null, noCall)).error, "limit");
+  const created = await invoke(owner, create);
+  assert.equal(created.allowance, 7200000);
+  assert.equal(Date.parse(created.authorized_until), create.expires);
   assert.equal((await invoke(owner, { ...create, id: uid() })).error, "window");
   assert.equal((await invoke(guest, { ...create, op: "renew" })).error, "denied");
-  assert.equal((await invoke(owner, { ...create, op: "renew" })).spent, 0);
+  assert.equal((await invoke(owner, { ...create, op: "renew" }, null, noCall)).error, "denied");
+  await assert.rejects(rpc("renew", owner, sid, {seal:"p".repeat(80)}), /denied/);
+  await assert.rejects(rpc("create", uid(), uid(), {
+    ...create, seal:"p".repeat(80), ms:10800000,
+  }), /limit/);
+  await assert.rejects(streamClip(noCall, token, "zh", new Uint8Array(48000), false,
+    () => {}, Date.now()+250), /expired/);
   assert.equal((await invoke(guest, { op: "stop", id: sid })).error, "denied");
   const makeEcho = { op: "thank", id: sid, country: "ES", lang: "es" };
   assert.equal((await invoke(guest, makeEcho, 384002)).error, "input");
@@ -148,14 +162,36 @@ try {
     [0, 1].map(() => rpc("translate", uid(), sid, { job: uid(), ms: 500 })),
   );
   assert.equal(uses.filter((x) => x.status === "fulfilled").length, 1);
-  assert.equal((await rpc("mine", owner, null)).shares[0].spent, 10800000);
+  assert.equal((await rpc("mine", owner, null)).shares[0].spent, 7200000);
+  assert.equal((await invoke(uid(), { ...makeEcho, op: "translate" }, 19200, noCall)).error, "limit");
+  // A channel remains readable after its grant expires, but can never start another paid request.
+  const other = uid(), share = uid();
+  const short = await invoke(other, {...create, id:share, ms:600000, expires:Date.now()+20000000});
+  assert.equal(Date.parse(short.authorized_until)-Date.parse(short.created_at), 7200000);
+  assert.equal((await invoke(uid(), {...makeEcho,id:share},19200)).id?.length,36);
+  await db.query("update public.sonora_shares set authorized_until=now()-interval '1 second' where id=$1",[share]);
+  for (const op of ["thank","translate"])
+    assert.equal((await invoke(uid(), {...makeEcho,id:share,op},19200,noCall)).error,"expired");
+  const closed = (await rpc("mine",other,null)).shares[0];
+  assert.equal(closed.settled,true);
+  assert.equal(closed.spent,400);
+  assert.equal(closed.voices,1);
+  assert.equal((await invoke(other,{...create,id:share,op:"renew"})).error,"denied");
+  await db.exec("set role anon");
+  const replay = await db.query(
+    "select length(audio) as size from public.sonora_echoes join public.sonora_echo_audio using(id) where share_id=$1",
+    [share],
+  );
+  assert.ok(replay.rows[0].size > 1000);
+  await db.exec("set role service_role");
+  await invoke(other,{op:"stop",id:share});
   assert.equal((await invoke(owner, { op: "stop", id: sid })).stopped, true);
   assert.equal((await db.query("select sealed from sonora_private.sponsors")).rows[0].sealed, null);
   assert.equal((await db.query("select * from public.sonora_echo_audio")).rows.length, 0);
   await db.exec("set role anon");
   assert.equal((await db.query("select * from public.sonora_shares")).rows.length, 0);
   console.log(
-    "World Echoes: limits, audience, replay, immutable identity, RLS, MP3, grants and concurrent reservations passed.",
+    "World Echoes: two-hour cap, non-renewable expiry, replay, RLS, MP3 and concurrent reservations passed.",
   );
 } finally {
   await db.close();

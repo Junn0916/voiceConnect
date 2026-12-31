@@ -27,6 +27,7 @@ function createUsageWindow({ storage, locks, now = Date.now }) {
       used > hours * hourMs ||
       !Number.isSafeInteger(shared) ||
       shared < 0 ||
+      // Keep previously saved three-hour reservations readable until their window closes.
       shared > Math.min(used, 3 * hourMs)
     )
       throw Error("invalid allowance");
@@ -73,7 +74,7 @@ function createUsageWindow({ storage, locks, now = Date.now }) {
         !r ||
         r.start !== start ||
         r.shared ||
-        ![600000, 1800000, 3600000, 10800000].includes(amount) ||
+        ![600000, 1800000, 3600000, 7200000].includes(amount) ||
         amount > r.left ||
         now() >= r.until
       )

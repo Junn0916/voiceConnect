@@ -70,13 +70,13 @@ const pledgeSession = await capture(6);
 const another = await capture(6);
 const ledger = makeLedger();
 await assert.rejects(
-  pledgeSession.sponsor(4 * hour, false, () => {
+  pledgeSession.sponsor(3 * hour, () => {
     throw Error("unexpected");
   }),
   /limit/,
 );
 await assert.rejects(
-  pledgeSession.sponsor(3 * hour, false, () => {
+  pledgeSession.sponsor(2 * hour, () => {
     throw Object.assign(Error("upstream"), { rejected: true });
   }),
   /upstream/,
@@ -84,24 +84,35 @@ await assert.rejects(
 assert.equal(ledger.current().left, 6 * hour);
 const concurrent = await Promise.allSettled(
   [pledgeSession, another].map((s) =>
-    s.sponsor(3 * hour, false, ({ token }) => assert.equal(token, mockGrant().value)),
+    s.sponsor(2 * hour, ({ token }) => assert.equal(token, mockGrant().value)),
   ),
 );
 assert.equal(concurrent.filter((t) => t.status === "fulfilled").length, 1);
-assert.equal(ledger.current().left, 3 * hour);
+assert.equal(ledger.current().left, 4 * hour);
 assert.ok(!JSON.stringify([...fields]).includes("ek_"));
-await pledgeSession.sponsor(0, true, () => true);
-assert.equal(ledger.current().left, 3 * hour);
-await ledger.release(pledgeSession.until, 3 * hour, hour);
+await assert.rejects(pledgeSession.sponsor(0, () => true), /limit/);
+assert.equal(ledger.current().left, 4 * hour);
+await ledger.release(pledgeSession.until, 2 * hour, hour);
 assert.equal(ledger.current().left, 5 * hour);
-await ledger.release(pledgeSession.until, 3 * hour, hour);
+await ledger.release(pledgeSession.until, 2 * hour, hour);
 assert.equal(ledger.current().left, 5 * hour);
 fields.clear();
-const exact = await capture(3);
-await exact.sponsor(3 * hour, false, () => true);
-const renewedAtZero = await capture(3);
-assert.equal(renewedAtZero.left, 0);
-assert.equal(await renewedAtZero.reserve(1), false);
+const exact = await capture(1);
+await exact.sponsor(hour, () => true);
+const personalAtZero = await capture(1);
+assert.equal(personalAtZero.left, 0);
+assert.equal(await personalAtZero.reserve(1), false);
+fields.clear();
+const shorter = await capture(3);
+now += 40 * 60 * 1000;
+await shorter.sponsor(2 * hour, ({expires}) => assert.equal(expires - now, 80 * 60 * 1000));
+now += 80 * 60 * 1000;
+await ledger.release(shorter.until, 2 * hour, 600000);
+assert.equal(ledger.current().left, 3 * hour - 600000);
+await assert.rejects(shorter.sponsor(hour, () => true), /expired/);
+assert.equal(ledger.current().left, 3 * hour - 600000);
+fields.set(ledger.name, JSON.stringify([now, 6, 3 * hour, 3 * hour]));
+assert.equal(ledger.current().left, 3 * hour, "old ledgers keep their usage");
 fields.clear();
 await assert.rejects(
   translationAllowance(makeLedger(), 1, { value: fakeKey, expires: epoch / 1000 + 60 }, allowed),
