@@ -76,6 +76,7 @@ function layout(inBrowser) {
         "topic-search",
         "live",
         "topic-search-ui",
+        "view-history",
       ]
         .map((n) => load("src", n + ".js"))
         .join("\n"),

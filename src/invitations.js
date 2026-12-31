@@ -118,7 +118,7 @@ function offerStopped(problem) {
   mine = matched = joining = pendingOffer = null;
   if (inCall) {
     endCall();
-    backFromLive();
+    leaveRoom();
   }
   refreshOffers();
   syncPin();

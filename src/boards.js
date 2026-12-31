@@ -33,7 +33,7 @@ function syncBoards() {
   $(".tabs", header).setAttribute("aria-label", msg("browse"));
   deck.setAttribute("aria-label", labelForBoard());
   if (view === "list") {
-    $(".back span").textContent = activeBoard === null ? msg("back") : msg("posts");
+    $(".back span").textContent = msg("back");
     target.setAttribute("aria-label", msg("posts"));
     target.disabled = activeBoard === null;
     target.classList.toggle("toHot", !target.disabled);

@@ -20,8 +20,7 @@ const privateLive = (() => {
   const data = () => content[locale];
   let catalog = [],
     page = null;
-  let origin = "home",
-    board = null,
+  let board = null,
     invitations = [],
     selected = null,
     transition;
@@ -310,13 +309,13 @@ const privateLive = (() => {
       { duration: ms, easing: "cubic-bezier(.22,.78,.19,1)" },
     );
   }
-  function showLobby() {
+  function showLobby(offset = page?.offset ?? 0) {
     view = "lobby";
     cloudLobby?.load();
     beginTravel(0.92);
     hoverReset();
     catalog = scopeCatalog();
-    renderPage(livePage(catalog, w, page?.offset || 0));
+    renderPage(livePage(catalog, w, offset));
     selected = null;
     idleUntil = now() + 3.25;
     conversation.hidden = true;
@@ -352,10 +351,13 @@ const privateLive = (() => {
     clearDeparture();
     blockTapUntil = 0;
   }
-  function open(source, which) {
+  function position() {
+    return { board, offset: page?.offset ?? 0, orbit, resultsTop: resultList.scrollTop };
+  }
+  function open(source, which, saved = null) {
     if (view !== "thread" && view !== "list" && view !== "home") return;
     const from = anchorCenter(source);
-    origin = view;
+    if (!saved) rememberView();
     board = which;
     halt();
     flightStart = -30;
@@ -364,30 +366,30 @@ const privateLive = (() => {
     $(".navRight").hidden = true;
     $(".navigation").classList.add("inPrivate");
     heading.hidden = back.hidden = false;
-    orbit = 0;
-    page = null;
-    showLobby();
+    orbit = saved?.orbit ?? 0;
+    showLobby(saved?.offset ?? 0);
+    if (searchActive) resultList.scrollTop = saved?.resultsTop ?? 0;
     if (localMode) window.scrollTo({ top: 0, behavior: "instant" });
     travel(heading, from, 810);
     lobby.focus({ preventScroll: true });
   }
-  postsButton.addEventListener("click", () => backFromLive("list"));
-  function backFromLive(destination = origin) {
-    if (view === "room") {
-      const old = selected;
-      const talked = !!cloudLobby && messages.some(row => row.mine) && messages.some(row => !row.mine);
-      if (selected.key && selected.key === mine?.key) cancelInvitation();
-      disposeConversation();
-      showLobby();
-      if (talked) inviteAfterUse();
-      const inv = invitations.find((row) => row.entry === old);
-      if (searchActive) {
-        const previous = $$(".resultItem", resultList).find((item) => item.dataset.result === entryKey(old));
-        (previous || lobby).focus({ preventScroll: true });
-      } else if (inv && !inv.item.hidden && liveBack.matches(":focus-visible"))
-        inv.item.focus({ preventScroll: true });
-      return;
-    }
+  postsButton.addEventListener("click", browsePosts);
+  function leaveRoom() {
+    if (view !== "room") return;
+    const old = selected;
+    const talked = !!cloudLobby && messages.some(row => row.mine) && messages.some(row => !row.mine);
+    if (selected.key && selected.key === mine?.key) cancelInvitation();
+    disposeConversation();
+    showLobby();
+    if (talked) inviteAfterUse();
+    const inv = invitations.find((row) => row.entry === old);
+    if (searchActive) {
+      const previous = $$(".resultItem", resultList).find((item) => item.dataset.result === entryKey(old));
+      (previous || lobby).focus({ preventScroll: true });
+    } else if (inv && !inv.item.hidden && liveBack.matches(":focus-visible"))
+      inv.item.focus({ preventScroll: true });
+  }
+  function closeLobby(destination) {
     if (view !== "lobby") return;
     const from = anchorCenter(heading);
     beginTravel(0.85);
@@ -399,17 +401,12 @@ const privateLive = (() => {
     catalog = [];
     page = null;
     hoverReset();
-    if (destination === "thread") showGroup(false);
-    else if (destination === "home") returnHome();
-    else {
-      activeBoard = board;
-      toList();
-    }
+    showSavedView(destination);
     syncPin();
     const dest =
-      destination === "thread"
+      view === "thread"
         ? $(".liveLink", body)
-        : destination === "home" ? landing : boardLiveLink;
+        : view === "home" ? landing : boardLiveLink;
     if (dest && dest.isConnected) {
       if ([liveBack, postsButton, document.body].includes(document.activeElement))
         dest.focus({ preventScroll: true });
@@ -441,7 +438,7 @@ const privateLive = (() => {
     refreshControls();
   });
   const connectKey = button(controls, "connectKey", "handset", "", () => {
-    if (call && cloudLobby) backFromLive();
+    if (call && cloudLobby) leaveRoom();
     else if (call) endCall();
     else if (selected?.key) startCall();
   });
@@ -484,8 +481,7 @@ const privateLive = (() => {
     postsButton.hidden = view !== "lobby";
     postsButton.textContent = msg("posts");
     heading.setAttribute("aria-label", msg("browse"));
-    const returnLabel = origin === "thread" ? msg("discussion") : msg("back");
-    $(".back span").textContent = view === "room" ? msg("leave") : returnLabel;
+    $(".back span").textContent = msg(view === "room" ? "leave" : "back");
     liveBack.setAttribute("aria-label", $(".back span").textContent);
     for (const inv of invitations) {
       inv.item.title = inv.label.textContent = topicName(inv.entry);
@@ -759,7 +755,7 @@ const privateLive = (() => {
         callState = status;
         if (["ended", "pairError", "noMic", "relayLimit", "relayUnavailable"].includes(status)) call = null;
         if (cloudLobby && status === "ended" && view === "room") {
-          backFromLive();
+          leaveRoom();
           return;
         }
         refreshControls();
@@ -814,7 +810,9 @@ const privateLive = (() => {
     layout,
     syncPin,
     localize,
-    back: backFromLive,
+    position,
+    leaveRoom,
+    closeLobby,
     camera,
     frame,
     side,

@@ -8,7 +8,6 @@ const topicSearch = (() => {
     () => searchBox.blur(),
   );
   let active = false,
-    savedScroll = null,
     feedScroll = null;
   const scrollY = () => (localMode ? window.scrollY : 0);
   function restoreScroll(y) {
@@ -16,7 +15,7 @@ const topicSearch = (() => {
   }
   function openThread(thread, item) {
     if (view !== "list" || !active) return;
-    savedScroll = { y: scrollY(), top: resultList.scrollTop, thread };
+    rememberView();
     selectedTopic = thread;
     hovered = -1;
     showGroup(true, item.getBoundingClientRect());
@@ -28,7 +27,6 @@ const topicSearch = (() => {
     const first = !!query && !active;
     if (first) feedScroll = scrollY();
     active = !!query;
-    if (reset) savedScroll = null;
     clearKey.hidden = !searchBox.value;
     deck.inert = active;
     scene.classList.toggle("findingTopics", active);
@@ -47,28 +45,19 @@ const topicSearch = (() => {
         el(empty, "span", "", status);
         if (query.length <= 90)
           button(empty, "makeFromSearch", "attach", msg("post"), () => {
-            savedScroll = { y: scrollY(), top: 0, thread: null };
             edit(-1, query);
             restoreScroll(0);
           });
       }
-      let returnTo = null;
       for (const { thread, alt } of hits) {
         const row = button(items, "resultItem", "", "", () => openThread(thread, row));
         const sample = thread.posts[0].id;
         const hint = thread.sub + (alt ? " · " + alt : "") + " · " + timeLabel(stats[sample][0]);
         fillSearchResult(row, thread.board, thread.title, hint, sample);
-        if (thread === savedScroll?.thread) returnTo = row;
+        row.dataset.post = sample;
       }
       resultList.replaceChildren(items);
-      resultList.scrollTop = savedScroll?.top ?? scroll;
-      if (savedScroll) {
-        const { y } = savedScroll;
-        savedScroll = null;
-        fitHeight();
-        restoreScroll(y);
-        (returnTo || searchBox).focus({ preventScroll: true });
-      }
+      resultList.scrollTop = scroll;
       if (first) enter(resultList, -5, 0, 220);
     }
     if (view === "list") {
@@ -93,11 +82,24 @@ const topicSearch = (() => {
   function clear() {
     if (active || searchBox.value || sharedSearchQuery) resetSearch();
     selectedTopic = null;
-    savedScroll = null;
+  }
+  function position() {
+    return { top: resultList.scrollTop, feedScroll, post: document.activeElement?.dataset?.post };
+  }
+  function restore(saved) {
+    if (!active) return;
+    feedScroll = saved?.feedScroll ?? 0;
+    resultList.scrollTop = saved?.top ?? 0;
+    if (saved?.post) {
+      const row = $$(".resultItem", resultList).find(item => item.dataset.post === saved.post);
+      (row || searchBox).focus({ preventScroll: true });
+    }
   }
   return {
     clear,
     localize,
+    position,
+    restore,
     get active() {
       return active;
     },

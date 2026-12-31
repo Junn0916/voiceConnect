@@ -460,3 +460,51 @@ for (const [source, destination] of [
   assert.equal(destination.searchBox.value, "");
 }
 console.log("Verified two-way Topics and Live query sync, IME input and clearing from either panel.");
+
+// Reuse the app's navigation code. Only rendering, scroll and the live room are stubbed.
+const nav = {
+  view: "lobby", sharedSearchQuery: "Dune", activeBoard: null, publishing: false,
+  localMode: true, window: { scrollY: 0, scrollTo({ top }) { this.scrollY = top; } },
+  boardLiveLink: {}, allGroups: [{ posts: [{ id: "root" }] }],
+  current: () => nav.allGroups[0],
+  toList() { nav.view = "list"; },
+  showGroup(play) { assert.equal(play, false); nav.view = "thread"; },
+  returnHome() { nav.view = "home"; },
+  topicSearch: {
+    position: () => ({ top: 127 }),
+    restore(saved) { nav.resultsTop = saved?.top; },
+  },
+  privateLive: {
+    position: () => ({ board: 1, offset: 12, orbit: 0.43, resultsTop: 235 }),
+    open(source, board, saved) { nav.view = "lobby"; nav.live = saved; },
+    closeLobby(saved) { nav.showSavedView(saved); },
+    leaveRoom() { nav.view = "lobby"; },
+  },
+};
+runInNewContext(read("src", "view-history.js"), nav);
+nav.browsePosts();
+assert.deepEqual([nav.view, nav.activeBoard, nav.sharedSearchQuery], ["list", 1, "Dune"]);
+nav.activeBoard = 8;
+nav.sharedSearchQuery = "三体";
+nav.window.scrollY = 120;
+nav.rememberView();
+nav.view = "thread";
+nav.rememberView();
+nav.view = "lobby";
+nav.sharedSearchQuery = "Frieren";
+nav.browsePosts();
+nav.previous();
+assert.deepEqual([nav.view, nav.sharedSearchQuery], ["lobby", "Frieren"]);
+nav.view = "room";
+nav.previous();
+assert.equal(nav.view, "lobby");
+nav.previous();
+assert.deepEqual([nav.view, nav.selectedTopic.posts[0].id, nav.activeBoard], ["thread", "root", 8]);
+nav.previous();
+assert.deepEqual([nav.view, nav.sharedSearchQuery, nav.window.scrollY, nav.resultsTop], ["list", "三体", 120, 127]);
+nav.previous();
+assert.deepEqual([nav.view, nav.live.board, nav.live.offset, nav.live.resultsTop, nav.sharedSearchQuery],
+  ["lobby", 1, 12, 235, "Dune"]);
+nav.previous();
+assert.equal(nav.view, "home");
+console.log("Verified Back across Live, Posts, threads and room exit with per-screen search and paging.");

@@ -51,7 +51,7 @@ const forumSync = (() => {
     const changed = next.length !== allGroups.length || next.some((g, i) => allGroups[i] !== g);
     allGroups.splice(0, allGroups.length, ...next);
     if (before) {
-      if (!next.includes(before)) toList();
+      if (!next.includes(before)) previous();
       else if (redraw) showGroup(false);
     } else if (changed) {
       updateFeed();

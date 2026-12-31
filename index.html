@@ -5597,6 +5597,7 @@ function listenerLocale(supported, explicit, preferences) {
   }
   function choose(i) {
     if (view !== "list") return;
+    rememberView();
     let rect = cardNodes[i].item.getBoundingClientRect();
     group = i;
     hovered = -1;
@@ -6467,8 +6468,8 @@ function listenerLocale(supported, explicit, preferences) {
     pulse(38);
   }
   function edit(parent, draftTitle = "") {
-    const creation = parent < 0,
-      originGroup = group;
+    const creation = parent < 0;
+    rememberView();
     halt();
     view = "editor";
     header.hidden = deck.hidden = landing.hidden = target.hidden = true;
@@ -6576,13 +6577,6 @@ function listenerLocale(supported, explicit, preferences) {
     };
     const notice = forum ? el(form, "div", "subtle publishNotice") : null;
     const foot = el(form, "div", "foot");
-    const cancel = () => {
-      if (creation) toList();
-      else {
-        group = originGroup;
-        showGroup(false);
-      }
-    };
     const post = button(foot, "pill", "", "", async () => {
       if (publishing) return;
       if (creation && (!sub.value.trim() || !headingInput.value.trim())) {
@@ -6622,6 +6616,8 @@ function listenerLocale(supported, explicit, preferences) {
           if (statusKey === "forumFailed") signal(statusKey);
         }
       }
+      // Publishing replaces the editor with its destination, just as cancelling consumes one step.
+      viewTrail.pop();
       files.set(id, newBuf);
       stats[id] = stats.take;
       const sample = {
@@ -6653,7 +6649,7 @@ function listenerLocale(supported, explicit, preferences) {
       }
       if (forum) inviteAfterUse();
     });
-    const cancelButton = button(foot, "tiny", "", "", cancel);
+    const cancelButton = button(foot, "tiny", "", "", previous);
     refreshEditor = () => {
       $(".back span").textContent = msg("cancel");
       $(".slogan").textContent = msg(creation ? "newThread" : "voiceReply");
@@ -6680,18 +6676,8 @@ function listenerLocale(supported, explicit, preferences) {
       signal(statusKey);
     };
     refreshEditor();
-    back.dataset.return = creation ? "list" : "thread";
     measure();
     enter(form);
-  }
-  function previous() {
-    if (publishing) return;
-    if (privateLive.active()) return privateLive.back();
-
-    if (view === "list" && activeBoard !== null) openBoard(null);
-    else if (view === "list") returnHome();
-    else if (view === "editor" && back.dataset.return === "thread") showGroup(false);
-    else if (view !== "home") toList();
   }
   landing.addEventListener("click", () => privateLive.open(landing, null));
   $(".back").addEventListener("click", previous);
@@ -6776,7 +6762,7 @@ function syncBoards() {
   $(".tabs", header).setAttribute("aria-label", msg("browse"));
   deck.setAttribute("aria-label", labelForBoard());
   if (view === "list") {
-    $(".back span").textContent = activeBoard === null ? msg("back") : msg("posts");
+    $(".back span").textContent = msg("back");
     target.setAttribute("aria-label", msg("posts"));
     target.disabled = activeBoard === null;
     target.classList.toggle("toHot", !target.disabled);
@@ -7645,8 +7631,7 @@ const privateLive = (() => {
   const data = () => content[locale];
   let catalog = [],
     page = null;
-  let origin = "home",
-    board = null,
+  let board = null,
     invitations = [],
     selected = null,
     transition;
@@ -7796,7 +7781,7 @@ function offerStopped(problem) {
   mine = matched = joining = pendingOffer = null;
   if (inCall) {
     endCall();
-    backFromLive();
+    leaveRoom();
   }
   refreshOffers();
   syncPin();
@@ -8412,13 +8397,13 @@ lobby.addEventListener("keydown", (e) => {
       { duration: ms, easing: "cubic-bezier(.22,.78,.19,1)" },
     );
   }
-  function showLobby() {
+  function showLobby(offset = page?.offset ?? 0) {
     view = "lobby";
     cloudLobby?.load();
     beginTravel(0.92);
     hoverReset();
     catalog = scopeCatalog();
-    renderPage(livePage(catalog, w, page?.offset || 0));
+    renderPage(livePage(catalog, w, offset));
     selected = null;
     idleUntil = now() + 3.25;
     conversation.hidden = true;
@@ -8454,10 +8439,13 @@ lobby.addEventListener("keydown", (e) => {
     clearDeparture();
     blockTapUntil = 0;
   }
-  function open(source, which) {
+  function position() {
+    return { board, offset: page?.offset ?? 0, orbit, resultsTop: resultList.scrollTop };
+  }
+  function open(source, which, saved = null) {
     if (view !== "thread" && view !== "list" && view !== "home") return;
     const from = anchorCenter(source);
-    origin = view;
+    if (!saved) rememberView();
     board = which;
     halt();
     flightStart = -30;
@@ -8466,30 +8454,30 @@ lobby.addEventListener("keydown", (e) => {
     $(".navRight").hidden = true;
     $(".navigation").classList.add("inPrivate");
     heading.hidden = back.hidden = false;
-    orbit = 0;
-    page = null;
-    showLobby();
+    orbit = saved?.orbit ?? 0;
+    showLobby(saved?.offset ?? 0);
+    if (searchActive) resultList.scrollTop = saved?.resultsTop ?? 0;
     if (localMode) window.scrollTo({ top: 0, behavior: "instant" });
     travel(heading, from, 810);
     lobby.focus({ preventScroll: true });
   }
-  postsButton.addEventListener("click", () => backFromLive("list"));
-  function backFromLive(destination = origin) {
-    if (view === "room") {
-      const old = selected;
-      const talked = !!cloudLobby && messages.some(row => row.mine) && messages.some(row => !row.mine);
-      if (selected.key && selected.key === mine?.key) cancelInvitation();
-      disposeConversation();
-      showLobby();
-      if (talked) inviteAfterUse();
-      const inv = invitations.find((row) => row.entry === old);
-      if (searchActive) {
-        const previous = $$(".resultItem", resultList).find((item) => item.dataset.result === entryKey(old));
-        (previous || lobby).focus({ preventScroll: true });
-      } else if (inv && !inv.item.hidden && liveBack.matches(":focus-visible"))
-        inv.item.focus({ preventScroll: true });
-      return;
-    }
+  postsButton.addEventListener("click", browsePosts);
+  function leaveRoom() {
+    if (view !== "room") return;
+    const old = selected;
+    const talked = !!cloudLobby && messages.some(row => row.mine) && messages.some(row => !row.mine);
+    if (selected.key && selected.key === mine?.key) cancelInvitation();
+    disposeConversation();
+    showLobby();
+    if (talked) inviteAfterUse();
+    const inv = invitations.find((row) => row.entry === old);
+    if (searchActive) {
+      const previous = $$(".resultItem", resultList).find((item) => item.dataset.result === entryKey(old));
+      (previous || lobby).focus({ preventScroll: true });
+    } else if (inv && !inv.item.hidden && liveBack.matches(":focus-visible"))
+      inv.item.focus({ preventScroll: true });
+  }
+  function closeLobby(destination) {
     if (view !== "lobby") return;
     const from = anchorCenter(heading);
     beginTravel(0.85);
@@ -8501,17 +8489,12 @@ lobby.addEventListener("keydown", (e) => {
     catalog = [];
     page = null;
     hoverReset();
-    if (destination === "thread") showGroup(false);
-    else if (destination === "home") returnHome();
-    else {
-      activeBoard = board;
-      toList();
-    }
+    showSavedView(destination);
     syncPin();
     const dest =
-      destination === "thread"
+      view === "thread"
         ? $(".liveLink", body)
-        : destination === "home" ? landing : boardLiveLink;
+        : view === "home" ? landing : boardLiveLink;
     if (dest && dest.isConnected) {
       if ([liveBack, postsButton, document.body].includes(document.activeElement))
         dest.focus({ preventScroll: true });
@@ -8543,7 +8526,7 @@ lobby.addEventListener("keydown", (e) => {
     refreshControls();
   });
   const connectKey = button(controls, "connectKey", "handset", "", () => {
-    if (call && cloudLobby) backFromLive();
+    if (call && cloudLobby) leaveRoom();
     else if (call) endCall();
     else if (selected?.key) startCall();
   });
@@ -8586,8 +8569,7 @@ lobby.addEventListener("keydown", (e) => {
     postsButton.hidden = view !== "lobby";
     postsButton.textContent = msg("posts");
     heading.setAttribute("aria-label", msg("browse"));
-    const returnLabel = origin === "thread" ? msg("discussion") : msg("back");
-    $(".back span").textContent = view === "room" ? msg("leave") : returnLabel;
+    $(".back span").textContent = msg(view === "room" ? "leave" : "back");
     liveBack.setAttribute("aria-label", $(".back span").textContent);
     for (const inv of invitations) {
       inv.item.title = inv.label.textContent = topicName(inv.entry);
@@ -8861,7 +8843,7 @@ lobby.addEventListener("keydown", (e) => {
         callState = status;
         if (["ended", "pairError", "noMic", "relayLimit", "relayUnavailable"].includes(status)) call = null;
         if (cloudLobby && status === "ended" && view === "room") {
-          backFromLive();
+          leaveRoom();
           return;
         }
         refreshControls();
@@ -8916,7 +8898,9 @@ lobby.addEventListener("keydown", (e) => {
     layout,
     syncPin,
     localize,
-    back: backFromLive,
+    position,
+    leaveRoom,
+    closeLobby,
     camera,
     frame,
     side,
@@ -8934,7 +8918,6 @@ const topicSearch = (() => {
     () => searchBox.blur(),
   );
   let active = false,
-    savedScroll = null,
     feedScroll = null;
   const scrollY = () => (localMode ? window.scrollY : 0);
   function restoreScroll(y) {
@@ -8942,7 +8925,7 @@ const topicSearch = (() => {
   }
   function openThread(thread, item) {
     if (view !== "list" || !active) return;
-    savedScroll = { y: scrollY(), top: resultList.scrollTop, thread };
+    rememberView();
     selectedTopic = thread;
     hovered = -1;
     showGroup(true, item.getBoundingClientRect());
@@ -8954,7 +8937,6 @@ const topicSearch = (() => {
     const first = !!query && !active;
     if (first) feedScroll = scrollY();
     active = !!query;
-    if (reset) savedScroll = null;
     clearKey.hidden = !searchBox.value;
     deck.inert = active;
     scene.classList.toggle("findingTopics", active);
@@ -8973,28 +8955,19 @@ const topicSearch = (() => {
         el(empty, "span", "", status);
         if (query.length <= 90)
           button(empty, "makeFromSearch", "attach", msg("post"), () => {
-            savedScroll = { y: scrollY(), top: 0, thread: null };
             edit(-1, query);
             restoreScroll(0);
           });
       }
-      let returnTo = null;
       for (const { thread, alt } of hits) {
         const row = button(items, "resultItem", "", "", () => openThread(thread, row));
         const sample = thread.posts[0].id;
         const hint = thread.sub + (alt ? " · " + alt : "") + " · " + timeLabel(stats[sample][0]);
         fillSearchResult(row, thread.board, thread.title, hint, sample);
-        if (thread === savedScroll?.thread) returnTo = row;
+        row.dataset.post = sample;
       }
       resultList.replaceChildren(items);
-      resultList.scrollTop = savedScroll?.top ?? scroll;
-      if (savedScroll) {
-        const { y } = savedScroll;
-        savedScroll = null;
-        fitHeight();
-        restoreScroll(y);
-        (returnTo || searchBox).focus({ preventScroll: true });
-      }
+      resultList.scrollTop = scroll;
       if (first) enter(resultList, -5, 0, 220);
     }
     if (view === "list") {
@@ -9019,17 +8992,85 @@ const topicSearch = (() => {
   function clear() {
     if (active || searchBox.value || sharedSearchQuery) resetSearch();
     selectedTopic = null;
-    savedScroll = null;
+  }
+  function position() {
+    return { top: resultList.scrollTop, feedScroll, post: document.activeElement?.dataset?.post };
+  }
+  function restore(saved) {
+    if (!active) return;
+    feedScroll = saved?.feedScroll ?? 0;
+    resultList.scrollTop = saved?.top ?? 0;
+    if (saved?.post) {
+      const row = $$(".resultItem", resultList).find(item => item.dataset.post === saved.post);
+      (row || searchBox).focus({ preventScroll: true });
+    }
   }
   return {
     clear,
     localize,
+    position,
+    restore,
     get active() {
       return active;
     },
     height: () => resultList.offsetHeight,
   };
 })();
+
+// Only explicit screen changes go on this tab's stack. Filters, pagination,
+// translations and background refreshes update the screen already being viewed.
+const viewTrail = [];
+
+function rememberView() {
+  if (view === "home") return;
+  const saved = {
+    view,
+    query: sharedSearchQuery,
+    board: activeBoard,
+    y: localMode ? window.scrollY : 0,
+  };
+  if (view === "lobby") Object.assign(saved, privateLive.position());
+  else if (view === "list") saved.search = topicSearch.position();
+  else if (view === "thread") saved.threadId = current().posts[0].id;
+  else return;
+  viewTrail.push(saved);
+  return saved;
+}
+
+function browsePosts() {
+  if (view !== "lobby") return;
+  const { board, query } = rememberView();
+  privateLive.closeLobby({ view: "list", board, query });
+}
+
+function showSavedView(saved) {
+  sharedSearchQuery = saved.query;
+  if (saved.view === "lobby") {
+    privateLive.open(boardLiveLink, saved.board, saved);
+  } else {
+    activeBoard = saved.board;
+    if (saved.view === "home") returnHome();
+    else if (saved.view === "thread") {
+      selectedTopic = allGroups.find(g => g.posts[0].id === saved.threadId);
+      if (selectedTopic) showGroup(false);
+      else return showSavedView(viewTrail.pop() ?? { view: "list", board: saved.board, query: saved.query });
+    } else {
+      toList();
+      topicSearch.restore(saved.search);
+    }
+  }
+  if (localMode) window.scrollTo({ top: saved.y ?? 0, behavior: "instant" });
+}
+
+function previous() {
+  if (publishing || view === "home") return;
+  // Leaving a private conversation must still tear down the call. Never replay
+  // a join or reopen a microphone through navigation history.
+  if (view === "room") return privateLive.leaveRoom();
+  const saved = viewTrail.pop() ?? { view: "home", board: null, query: "" };
+  if (view === "lobby") privateLive.closeLobby(saved);
+  else showSavedView(saved);
+}
 ;
   // World Echoes. Only published fields from Supabase flow into DOM text nodes.
 const worldEchoes = (() => {
@@ -11824,7 +11865,7 @@ const forumSync = (() => {
     const changed = next.length !== allGroups.length || next.some((g, i) => allGroups[i] !== g);
     allGroups.splice(0, allGroups.length, ...next);
     if (before) {
-      if (!next.includes(before)) toList();
+      if (!next.includes(before)) previous();
       else if (redraw) showGroup(false);
     } else if (changed) {
       updateFeed();

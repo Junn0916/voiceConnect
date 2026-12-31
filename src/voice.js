@@ -535,6 +535,7 @@
   }
   function choose(i) {
     if (view !== "list") return;
+    rememberView();
     let rect = cardNodes[i].item.getBoundingClientRect();
     group = i;
     hovered = -1;
@@ -1405,8 +1406,8 @@
     pulse(38);
   }
   function edit(parent, draftTitle = "") {
-    const creation = parent < 0,
-      originGroup = group;
+    const creation = parent < 0;
+    rememberView();
     halt();
     view = "editor";
     header.hidden = deck.hidden = landing.hidden = target.hidden = true;
@@ -1514,13 +1515,6 @@
     };
     const notice = forum ? el(form, "div", "subtle publishNotice") : null;
     const foot = el(form, "div", "foot");
-    const cancel = () => {
-      if (creation) toList();
-      else {
-        group = originGroup;
-        showGroup(false);
-      }
-    };
     const post = button(foot, "pill", "", "", async () => {
       if (publishing) return;
       if (creation && (!sub.value.trim() || !headingInput.value.trim())) {
@@ -1560,6 +1554,8 @@
           if (statusKey === "forumFailed") signal(statusKey);
         }
       }
+      // Publishing replaces the editor with its destination, just as cancelling consumes one step.
+      viewTrail.pop();
       files.set(id, newBuf);
       stats[id] = stats.take;
       const sample = {
@@ -1591,7 +1587,7 @@
       }
       if (forum) inviteAfterUse();
     });
-    const cancelButton = button(foot, "tiny", "", "", cancel);
+    const cancelButton = button(foot, "tiny", "", "", previous);
     refreshEditor = () => {
       $(".back span").textContent = msg("cancel");
       $(".slogan").textContent = msg(creation ? "newThread" : "voiceReply");
@@ -1618,18 +1614,8 @@
       signal(statusKey);
     };
     refreshEditor();
-    back.dataset.return = creation ? "list" : "thread";
     measure();
     enter(form);
-  }
-  function previous() {
-    if (publishing) return;
-    if (privateLive.active()) return privateLive.back();
-
-    if (view === "list" && activeBoard !== null) openBoard(null);
-    else if (view === "list") returnHome();
-    else if (view === "editor" && back.dataset.return === "thread") showGroup(false);
-    else if (view !== "home") toList();
   }
   landing.addEventListener("click", () => privateLive.open(landing, null));
   $(".back").addEventListener("click", previous);
