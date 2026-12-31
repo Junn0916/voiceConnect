@@ -2,7 +2,8 @@
 // This socket exchanges titles and room handles only. It never opens the mic.
 const localPairs = localMode && document.documentElement.dataset.localPairs === "true" && !!window.WebSocket;
 const cloudLobby = forum && !(localPairs && new URLSearchParams(location.search).has("local-live"))
-  ? createCloudLobby(liveApi(backend, forum.identify), receiveOffer, () => view === "home" || view === "lobby")
+  ? createCloudLobby(liveApi(backend, forum.identify, liveRequests), receiveOffer,
+      () => !leavingPage && !document.hidden && (view === "home" || view === "lobby"))
   : null;
 const inviteServer = !!cloudLobby || localPairs;
 const lobbyMessage = () => {
@@ -314,11 +315,18 @@ newDialog.addEventListener("click", (e) => {
 window.addEventListener("pagehide", () => {
   leavingPage = true;
   if (cloudLobby) cancelInvitation();
+  cloudLobby?.pause();
   clearTimeout(reconnect);
   socket?.close();
 });
-window.addEventListener("pageshow", () => {
+window.addEventListener("pageshow", (event) => {
   leavingPage = false;
   connectOffers();
+  if (event.persisted) cloudLobby?.load();
 });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) cloudLobby?.pause();
+  else cloudLobby?.changed();
+});
+window.addEventListener("online", () => cloudLobby?.changed());
 connectOffers();

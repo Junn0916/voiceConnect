@@ -155,7 +155,7 @@ const privateLive = (() => {
   const orbitCenter = () => orbitTop + (baseHeight - orbitTop) * 0.447;
   const lobbyRadius = () => min(w >= 400 && w < 605 ? w * 0.13 : w * 0.119, baseHeight * 0.164, 125);
   const underSphere = () => min(baseHeight - 92, orbitCenter() + lobbyRadius() * 1.42 + 49);
-  let fringe = [];
+  let fringe = [], echoOrbit = 0;
   function renderPage(next) {
     page = next;
     hovering = false;
@@ -169,7 +169,7 @@ const privateLive = (() => {
             if (now() >= blockTapUntil && view === "lobby") chooseOffer(entry, item);
           });
       item.addEventListener("pointerenter", (e) => {
-        if (e.pointerType === "mouse") hovering = true;
+        if (!own && e.pointerType === "mouse") hovering = true;
       });
       item.addEventListener("pointerleave", () => {
         hovering = false;
@@ -183,10 +183,8 @@ const privateLive = (() => {
       const caption = el(row, "span", "", own ? waitingLabel() : "Live");
       return { entry, item, label, caption };
     });
-    const accents = invitations.length < 2 ? 0 : min(invitations.length * 2, page.size === 6 ? 8 : 12);
-    fringe = Array.from({ length: accents }, (_, i) =>
-      makeEcho(cloud, i, i),
-    );
+    // The outer waveforms are decorative. Keep them drifting even in an empty lobby.
+    fringe = Array.from({ length: page.size === 6 ? 8 : 12 }, (_, i) => makeEcho(cloud, i, i));
     syncControls();
   }
   function drawOrbit(sec, dt) {
@@ -199,14 +197,19 @@ const privateLive = (() => {
       if (focus) invitations.find((v) => v.entry === focus)?.item.focus({ preventScroll: true });
     }
     if (searchActive) return;
-    if (motion() && !touch && !hovering && sec > idleUntil && !cloud.contains(document.activeElement)) {
-      orbit = (orbit + (dt * cfg.turn * TAU) / 39) % TAU;
+    if (motion()) {
+      echoOrbit = (echoOrbit + (dt * cfg.turn * TAU) / 53) % TAU;
+      if (!touch && !hovering && sec > idleUntil && !cloud.contains(document.activeElement)) {
+        orbit = (orbit + (dt * cfg.turn * TAU) / 39) % TAU;
+      }
     }
     const h = baseHeight,
-      small = w < 630;
-    const cardW = page.size === 12 ? min(177, w * 0.134) : small ? min(146, w * 0.286) : min(180, w * 0.193);
-    const cardH = small ? clamp(w * 0.14, 54, 65) : h < 570 ? 56 : clamp(w * 0.075, 64, 72);
-    const rx = min(490, w * 0.354, w * 0.5 - cardW * 0.563 - 6);
+      small = w < 630,
+      sparse = invitations.length <= 2;
+    const cardW = sparse ? min(205, w * 0.357)
+      : page.size === 12 ? min(177, w * 0.134) : small ? min(146, w * 0.286) : min(180, w * 0.193);
+    const cardH = small ? clamp(w * 0.14, 58, 65) : h < 570 ? 56 : clamp(w * 0.075, 64, 72);
+    const rx = min(sparse ? 405 : 490, w * 0.354, w * 0.5 - cardW * 0.6 - 9);
     const center = orbitCenter();
     const ry = min(
       (h - orbitTop) * 0.342,
@@ -214,16 +217,7 @@ const privateLive = (() => {
       h - center - cardH * 0.62 - (page.pages > 1 ? max(96, h * 0.07 + 57) : 42),
     );
     for (const [i, { item }] of invitations.entries()) {
-      // A lone invitation stays within reach below the particles, even on a narrow phone.
-      if (invitations.length === 1) {
-        const width = min(238, w - 42), height = 78;
-        item.style.width = width + "px";
-        item.style.height = height + "px";
-        const lift = motion() ? 4 * sin(orbit * 6) : 0;
-        poseCard(item, w * 0.5, underSphere() + lift, width, height, 1, 0, 0, 1);
-        continue;
-      }
-      const a = (TAU * i) / invitations.length - orbit - PI * 0.5;
+      const a = (TAU * i) / invitations.length - orbit - PI * (sparse ? 0.27 : 0.5);
       const x = cos(a),
         y = sin(a),
         near = y * 0.7 + x * 0.6;
@@ -236,15 +230,20 @@ const privateLive = (() => {
       item.style.opacity = String(0.929 + 0.071 * near);
       item.style.zIndex = String(17 + round(near * 6));
     }
+    const haloW = min(w * 0.45, 640), haloH = (h - orbitTop) * 0.445;
+    const control = !page.items.length ? underSphere() : page.pages > 1 ? h - 64 : null;
     for (const [i, disc] of fringe.entries()) {
-      const a = orbit * 0.63 + (TAU * (i + 0.34)) / fringe.length;
+      const a = echoOrbit + (TAU * (i + 0.34)) / fringe.length;
       const x = cos(a),
         y = sin(a),
         z = 0.74 * x + 0.5 * y;
-      const X = w * (0.5 + 0.495 * x - 0.026 * y);
-      const Y = h * (0.45 + 0.552 * y - 0.094 * x);
-      const sc = (small ? 0.51 : clamp(w / 1340, 0.61, 0.94)) * (1 + 0.28 * z);
-      disc.style.opacity = String((0.36 + 0.13 * z) * clamp((h - 33 - Y) / 65) * clamp((Y - orbitTop) / 52));
+      const depth = i % 2 ? 0.83 : 1;
+      const X = w * 0.5 + haloW * (x - 0.06 * y) * depth + px * (9 + 6 * z);
+      const Y = center + haloH * (y - 0.17 * x) * depth + py * (8 + 5 * z);
+      const sc = (small ? 0.55 : clamp(w / 1210, 0.65, 0.95)) * (1 + 0.27 * z);
+      const edge = clamp((h - 24 - Y) / 62) * clamp((Y - orbitTop) / 50);
+      const fade = control === null ? 1 : clamp((Math.hypot(X - w / 2, Y - control) - 70) / 62);
+      disc.style.opacity = String((sparse ? 0.59 + 0.19 * z : 0.32 + 0.12 * z) * edge * fade);
       disc.style.transform =
         "translate3d(" +
         (X - 44.5).toFixed(1) +
@@ -321,7 +320,7 @@ const privateLive = (() => {
     catalog = scopeCatalog();
     renderPage(livePage(catalog, w, offset));
     selected = null;
-    idleUntil = now() + 3.25;
+    idleUntil = now() + 0.5;
     conversation.hidden = true;
     lobby.hidden = false;
     lobby.inert = false;

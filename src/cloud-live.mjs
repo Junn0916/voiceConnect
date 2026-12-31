@@ -1,19 +1,136 @@
+const liveLeaseMs = 90000; // Same deadline as sonora_private.live_action.
+
+// pagehide cannot wait for the SDK's asynchronous session lookup. Keep the
+// headers from this tab's latest authenticated Live RPC in memory so cancelling
+// can start synchronously. The destination and operation are fixed.
+export function liveTransport(base, transport) {
+  const endpoint = base + "/rest/v1/rpc/sonora_live";
+  let prepared;
+  function request(input, init) {
+    if (String(input) === endpoint && init?.method === "POST" && typeof init.body === "string") {
+      const { operation, instance } = JSON.parse(init.body);
+      if (instance && ["create", "join", "pulse"].includes(operation))
+        prepared = { instance, headers: new Headers(init.headers) };
+      if (operation === "cancel") return transport(input, { ...init, keepalive: true });
+    }
+    return transport(input, init);
+  }
+  function cancel(instance, key) {
+    if (!key || !prepared || prepared.instance !== instance) return null;
+    const { headers } = prepared;
+    prepared = null;
+    return transport(endpoint, {
+      method: "POST", headers, keepalive: true, credentials: "omit", redirect: "error",
+      referrerPolicy: "no-referrer", cache: "no-store",
+      body: JSON.stringify({ operation: "cancel", instance, target: key }),
+    });
+  }
+  function clear(instance) {
+    if (prepared?.instance === instance) prepared = null;
+  }
+  return { request, cancel, clear };
+}
+
+// A killed tab can disappear without pagehide. Only an open tab can hold its
+// Web Lock. A marker alone never authorizes a cancellation: the RPC also
+// checks the signed-in owner, tab instance and ticket. No titles or credentials.
+export function waitingTab(instance, locks, storage) {
+  const name = "voiceconnect.waiting.v1";
+  let current;
+  function forget(key) {
+    try {
+      if (JSON.parse(storage.getItem(name))?.key === key) storage.removeItem(name);
+    } catch {}
+  }
+  function remember(key) {
+    try {
+      storage.setItem(name, JSON.stringify({ instance, key, until: Date.now() + liveLeaseMs }));
+    } catch {}
+  }
+  function track(key) {
+    if (current?.key === key) {
+      if (current?.locked) remember(key);
+      return;
+    }
+    current?.release();
+    current = null;
+    if (!key) return;
+    const ticket = { key };
+    current = ticket;
+    const end = new Promise(resolve => { ticket.release = resolve; });
+    locks.request(name + "." + key, () => {
+      if (current !== ticket) return;
+      ticket.locked = true;
+      remember(key);
+      return end;
+    }).catch(() => {});
+  }
+  async function recover(rows, cancel) {
+    if (current) return rows;
+    try {
+      const marker = JSON.parse(storage.getItem(name));
+      if (!marker) return rows;
+      const { key, instance: owner, until } = marker;
+      if (!Number.isFinite(until) || until <= Date.now()) {
+        forget(key);
+        return rows;
+      }
+      if (!rows.some(row => row.key === key) || typeof owner !== "string") return rows;
+      await locks.request(name + "." + key, { ifAvailable: true }, async lock => {
+        if (!lock || JSON.parse(storage.getItem(name))?.key !== key) return;
+        if (await cancel(owner, key)) forget(key);
+      });
+      // Another tab of this same anonymous session cannot join its own offer.
+      return rows.filter(row => row.key !== key);
+    } catch {
+      return rows;
+    }
+  }
+  return { track, forget, recover };
+}
+
 // No microphone or peer addresses in the lobby. Only the two matched clients get a private topic.
-export function liveApi(client, identify) {
+export function liveApi(client, identify, transport) {
   const instance = crypto.randomUUID();
+  let tab;
+  try {
+    if (globalThis.navigator?.locks) tab = waitingTab(instance, navigator.locks, localStorage);
+  } catch {}
   async function action({ type, board, title, sample, key }) {
+    if (type === "cancel" && transport) {
+      try {
+        const response = await transport.cancel(instance, key);
+        if (response?.ok) {
+          tab?.forget(key);
+          return { type: "gone" };
+        }
+      } catch {
+        // If the page is still open, retry through the SDK with fresh auth.
+      }
+    }
     if (type === "create" || type === "join") await identify();
     const result = await client.rpc("sonora_live", {
       operation: type, instance, target: key, section: board, label: title, example: sample,
     });
-    if (result.error) throw result.error;
+    if (result.error) {
+      if (type !== "pulse") transport?.clear(instance);
+      throw result.error;
+    }
+    if (!result.data?.entry) transport?.clear(instance);
+    if (key && result.data?.type !== "waiting") tab?.forget(key);
     return result.data;
   }
   async function list() {
-    const result = await client.from("sonora_offers").select("key,board,title,sample")
-      .order("created_at", { ascending: false }).limit(200);
+    const result = await client.from("sonora_offers").select("key,board,title,sample,expires_at")
+      .order("created_at", { ascending: false }).limit(200).abortSignal(AbortSignal.timeout(10000));
     if (result.error) throw result.error;
-    return result.data;
+    if (!tab) return result.data;
+    return tab.recover(result.data, async (owner, key) => {
+      const { data, error } = await client.rpc("sonora_live", {
+        operation: "cancel", instance: owner, target: key,
+      }).abortSignal(AbortSignal.timeout(5000));
+      return !error && data?.type === "gone";
+    });
   }
   async function relay(entry) {
     const requested = Date.now();
@@ -26,11 +143,39 @@ export function liveApi(client, identify) {
       throw Error("relayUnavailable");
     return { config: relayConfig(data.iceServers), expires: requested + data.ttl * 1000 };
   }
-  return { action, list, relay };
+  return { action, list, relay, track: tab?.track };
 }
 
 export function createCloudLobby(api, receive, inLobby) {
   let active = null, timer, refreshing = false, reload = false, epoch = 0, checking = false;
+  // Realtime announces inserts/deletes, but a lease expiring is not a DELETE.
+  // Revalidate visible cards before expiry, and prune even if a fetch stalls.
+  const retired = new Map();
+  let listed = [], expiryTimer, refreshTimer, waitingUntil;
+  function reconcile(entries = listed, notify = false) {
+    const now = Date.now();
+    for (const [key, until] of retired) if (until <= now) retired.delete(key);
+    const next = entries.filter(e => e.key !== active?.entry.key && !retired.has(e.key) &&
+      Date.parse(e.expires_at) > now);
+    clearTimeout(expiryTimer);
+    const changed = next.length !== listed.length;
+    listed = next;
+    if (next.length && inLobby()) {
+      const remaining = Math.min(...next.map(e => Date.parse(e.expires_at))) - now;
+      expiryTimer = setTimeout(() => reconcile(), remaining + 1);
+    }
+    if (notify || changed) receive({ type: "offers", entries: next });
+  }
+  function retire(key) {
+    if (!key) return;
+    // A snapshot requested before cancellation must not bring a ticket back.
+    retired.set(key, Date.now() + liveLeaseMs);
+    reconcile();
+  }
+  function pause() {
+    clearTimeout(refreshTimer);
+    clearTimeout(expiryTimer);
+  }
   function schedule() {
     clearTimeout(timer);
     if (active) timer = setTimeout(pulse, 20000);
@@ -38,51 +183,64 @@ export function createCloudLobby(api, receive, inLobby) {
   function clear() {
     epoch++;
     active = null;
+    api.track?.();
     clearTimeout(timer);
   }
   function accept(result) {
     if (result.type !== "waiting" && result.type !== "matched") {
+      retire(active?.entry.key);
       clear();
       receive(result);
       return;
     }
     const changed = active?.type !== result.type;
     active = result;
+    if (result.type === "waiting") waitingUntil = Date.now() + liveLeaseMs;
+    api.track?.(result.type === "waiting" ? result.entry.key : undefined);
+    if (changed) retire(result.entry.key);
     schedule();
     if (changed) receive(result);
   }
   async function pulse() {
     if (!active || checking) return;
+    clearTimeout(timer);
     checking = true;
     const version = epoch;
     try {
       const result = await api.action({ type: "pulse", key: active.entry.key });
       if (version === epoch) accept(result);
     } catch {
-      if (version === epoch) timer = setTimeout(pulse, 5000);
+      if (version !== epoch) return;
+      if (active?.type === "waiting" && Date.now() >= waitingUntil) accept({ type: "gone" });
+      else timer = setTimeout(pulse, 5000);
     } finally {
       checking = false;
       if (active && version !== epoch) schedule();
     }
   }
   async function load() {
+    clearTimeout(refreshTimer);
+    reconcile();
     if (!inLobby()) return;
     if (refreshing) { reload = true; return; }
     refreshing = true;
     try {
-      const entries = await api.list();
-      const own = active?.entry?.key;
-      receive({ type: "offers", entries: entries.filter((entry) => entry.key !== own) });
+      reconcile(await api.list(), true);
     } catch {
       receive({ type: "unavailable" });
     } finally {
       refreshing = false;
       if (reload) { reload = false; load(); }
+      else if (inLobby() && listed.length) {
+        const remaining = Math.min(...listed.map(e => Date.parse(e.expires_at))) - Date.now();
+        refreshTimer = setTimeout(load, Math.max(5000, Math.min(25000, remaining - 5000)));
+      }
     }
   }
   async function send(message) {
     if (message.type === "cancel") {
       const key = active?.entry.key;
+      retire(key);
       clear();
       if (key) await api.action({ type: "cancel", key }).catch(() => {});
       await load();
@@ -92,9 +250,13 @@ export function createCloudLobby(api, receive, inLobby) {
     try {
       const result = await api.action(message);
       if (version !== epoch) {
-        if (result.entry) await api.action({ type: "cancel", key: result.entry.key });
+        if (result.entry) {
+          retire(result.entry.key);
+          await api.action({ type: "cancel", key: result.entry.key }).catch(() => {});
+        }
         return;
       }
+      if (result.type === "gone") retire(message.key);
       accept(result);
       await load();
     } catch {
@@ -102,10 +264,12 @@ export function createCloudLobby(api, receive, inLobby) {
     }
   }
   function changed(event) {
-    if (active && (!event || (event.eventType === "DELETE" && event.old.key === active.entry.key))) pulse();
+    const removed = event?.eventType === "DELETE" && event.old?.key;
+    if (removed) retire(removed);
+    if (active && (!event || removed === active.entry.key)) pulse();
     load();
   }
-  return { send, changed, load, relay: api.relay };
+  return { send, changed, load, pause, relay: api.relay };
 }
 
 // Never send a TURN credential to an arbitrary endpoint, even on a malformed response.

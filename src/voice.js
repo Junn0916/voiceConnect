@@ -19,8 +19,10 @@
   const forumConfig = __FORUM_CONFIG__;
   const connectedSite = localMode && ["http:", "https:"].includes(location.protocol) &&
     ["127.0.0.1", "localhost", "voice.lunapaper.app"].includes(location.hostname);
+  const liveRequests = connectedSite ? liveTransport(forumConfig.url, window.fetch.bind(window)) : null;
   const backend = connectedSite ? supabase.createClient(forumConfig.url, forumConfig.publishableKey, {
     auth: { detectSessionInUrl: false },
+    global: { fetch: liveRequests.request },
   }) : null;
   const forum = backend ? createForum(backend) : null;
   let publishing = false;

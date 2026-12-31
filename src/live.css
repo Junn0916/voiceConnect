@@ -135,7 +135,7 @@
   flex: none;
 }
 #sonora-paper .liveCloud .echo {
-  filter: blur(1px);
+  filter: blur(0.55px);
 }
 #sonora-paper button.paper.liveName:is(:hover, :focus-visible) {
   scale: 1.046;

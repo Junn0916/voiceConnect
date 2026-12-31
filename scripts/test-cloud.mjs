@@ -1,8 +1,9 @@
 // Offline contract tests. These never create real users or contact Supabase.
 import assert from "node:assert/strict";
+import { mock } from "node:test";
 import { readFileSync } from "node:fs";
 import { createForum } from "../src/forum.mjs";
-import { liveApi, createCloudLobby } from "../src/cloud-live.mjs";
+import { liveApi, liveTransport, waitingTab, createCloudLobby } from "../src/cloud-live.mjs";
 import { Mp3Encoder } from "@breezystack/lamejs";
 
 const success = (data) => ({ data, error: null });
@@ -65,6 +66,21 @@ const silent = encoder.encodeBuffer(new Int16Array(24000 * 90));
 assert.ok(silent.byteLength + encoder.flush().byteLength < 560000);
 
 const lobbyCalls = [];
+const endpoint = "https://test.invalid/rest/v1/rpc/sonora_live";
+const liveRequests = liveTransport("https://test.invalid", (_, options) => options);
+const transport = liveRequests.request;
+const cancelRequest = {method: "POST", body: JSON.stringify({operation: "cancel", target: "ticket"})};
+assert.equal(transport(endpoint, cancelRequest).keepalive, true);
+assert.equal(transport(endpoint, {...cancelRequest, body: '{"operation":"pulse"}'}).keepalive, undefined);
+assert.equal(transport(endpoint + "_other", cancelRequest).keepalive, undefined);
+const instance = "sample-instance";
+transport(endpoint, {method: "POST", headers: {"x-test": "ready"}, body: JSON.stringify({operation:"create", instance})});
+assert.equal(liveRequests.cancel("not-this-tab", "ticket"), null);
+const prepared = liveRequests.cancel(instance, "ticket");
+assert.equal(prepared.keepalive, true);
+assert.equal(prepared.headers.get("x-test"), "ready");
+assert.deepEqual(JSON.parse(prepared.body), {operation:"cancel", instance, target:"ticket"});
+assert.equal(liveRequests.cancel(instance, "ticket"), null);
 const api = liveApi({
   async rpc(name, args) {
     assert.equal(name, "sonora_live");
@@ -82,15 +98,17 @@ const received = [];
 const sent = [];
 let result;
 const waiting = { type: "waiting", entry: { key: "one", title: "Test" } };
+const listing = (key, ms) => ({ key, expires_at: new Date(Date.now() + ms).toISOString() });
+const second = listing("two", 90000);
 const matched = { type: "matched", guest: false, entry: { ...waiting.entry, subject: "sonora-call:test" } };
 let browsingLive = true;
 const lobby = createCloudLobby({
-  async list() { return [waiting.entry, { key: "two" }]; },
+  async list() { return [listing("one", 90000), second]; },
   async action(m) { sent.push(m); return result; },
 }, (msg) => received.push(msg), () => browsingLive);
 result = waiting;
 await lobby.send({ type: "create" });
-assert.deepEqual(received.at(-1).entries, [{ key: "two" }]);
+assert.deepEqual(received.at(-1).entries, [second]);
 // While reading Posts, a match must still reach the waiting card without reopening Live.
 browsingLive = false;
 const beforeMatch = received.length;
@@ -101,8 +119,9 @@ assert.deepEqual(received.slice(beforeMatch), [matched]);
 assert.deepEqual(sent.at(-1), { type: "pulse", key: "one" });
 browsingLive = true;
 await lobby.load();
-assert.deepEqual(received.at(-1).entries, [{ key: "two" }]);
+assert.deepEqual(received.at(-1).entries, [second]);
 await lobby.send({ type: "cancel" });
+assert.deepEqual(received.at(-1).entries, [second], "late listing cannot restore a cancelled invitation");
 assert.deepEqual(sent.at(-1), { type: "cancel", key: "one" });
 let resolve;
 result = new Promise((done) => { resolve = done; });
@@ -112,6 +131,100 @@ resolve(matched);
 await pending;
 assert.equal(received.filter((v) => v.type === "matched").length, 1);
 assert.deepEqual(sent.at(-1), { type: "cancel", key: "one" });
+lobby.pause();
+
+// Simulate a tab disappearing without a DELETE, an active host renewing, and
+// a stale HTTP response completing after a realtime removal.
+mock.timers.enable({apis: ["Date", "setTimeout"], now: 1800000000000});
+try {
+  // Two tabs share a browser profile. An active tab must keep its invitation
+  // while the other tab browses. A killed tab leaves only a short-lived marker.
+  const held = new Set(), recovered = [];
+  const locks = {
+    async request(name, options, run) {
+      if (options.ifAvailable && held.has(name)) return run(null);
+      held.add(name);
+      try { return await (run || options)({ name }); } finally { held.delete(name); }
+    },
+  };
+  let marker = null;
+  const storage = {
+    getItem() { return marker; },
+    setItem(_, text) { marker = text; },
+    removeItem() { marker = null; },
+  };
+  const owner = waitingTab("first-tab", locks, storage);
+  const visitor = waitingTab("next-tab", locks, storage);
+  const cancel = async (...args) => { recovered.push(args); return true; };
+  const rows = [listing("old", 90000), listing("other", 90000)];
+  owner.track("old");
+  assert.deepEqual(Object.keys(JSON.parse(marker)).sort(), ["instance", "key", "until"]);
+  assert.deepEqual(await visitor.recover(rows, cancel), [rows[1]]);
+  assert.equal(recovered.length, 0);
+  owner.track();
+  await new Promise(done => setImmediate(done));
+  assert.deepEqual(await visitor.recover(rows, cancel), [rows[1]]);
+  assert.deepEqual(recovered, [["first-tab", "old"]]);
+  assert.equal(marker, null);
+  owner.track("old");
+  owner.track();
+  mock.timers.tick(90001);
+  assert.deepEqual(await visitor.recover(rows, cancel), rows);
+  assert.equal(marker, null);
+  assert.equal(recovered.length, 1);
+
+  const events = [];
+  const host = createCloudLobby({
+    list: async () => [],
+    async action({type}) {
+      if (type === "create") return waiting;
+      throw Error("offline");
+    },
+  }, event => events.push(event.type), () => true);
+  await host.send({type:"create"});
+  mock.timers.tick(90001);
+  await new Promise(done => setImmediate(done));
+  assert.equal(events.at(-1), "gone", "an offline host must not keep waiting forever");
+  host.pause();
+
+  const snapshots = [];
+  let source = [listing("expired", -5), listing("valid", 1200)];
+  const observer = createCloudLobby({ list: async () => source }, event => {
+    if (event.type === "offers") snapshots.push(event.entries.map(row => row.key).join(","));
+  }, () => true);
+  await observer.load();
+  assert.equal(snapshots.at(-1), "valid");
+  mock.timers.tick(1201);
+  assert.equal(snapshots.at(-1), "", "expire without waiting for cleanup");
+  source = [listing("renewed", 90000)];
+  await observer.load();
+  source = [listing("renewed", 150000)];
+  for (let n = 0; n < 4; n++) {
+    mock.timers.tick(25000);
+    await new Promise(done => setImmediate(done));
+  }
+  assert.equal(snapshots.at(-1), "renewed");
+  const old = source;
+  source = new Promise(done => { resolve = done; });
+  const load = observer.load();
+  observer.changed({eventType: "DELETE", old: {key: "renewed"}});
+  assert.equal(snapshots.at(-1), "", "remove synchronously, even during loading");
+  source = old;
+  resolve(old);
+  await load;
+  await new Promise(done => setImmediate(done));
+  assert.equal(snapshots.at(-1), "", "ignore racing stale response");
+  source = [listing("new-ticket", 5000)];
+  await observer.load();
+  observer.pause();
+  mock.timers.tick(6000);
+  await observer.load();
+  assert.equal(snapshots.at(-1), "", "prune a stale tab on resume");
+  observer.pause();
+} finally {
+  mock.timers.reset();
+}
+console.log("Verified abrupt tab exit, cross-tab isolation, expiry, renewal, deletion, resume and stale responses.");
 
 const source = readFileSync(new URL("../src/cloud-live.mjs", import.meta.url), "utf8");
 assert.ok(source.includes("private: true"));
