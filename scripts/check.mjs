@@ -80,7 +80,9 @@ const direct = read("src", "direct-translation.js");
 assert.ok(js.includes(exchange) && js.includes(direct));
 const download = 'await fetch(signedUrl, { credentials: "omit", referrerPolicy: "no-referrer" })';
 assert.ok(js.includes(download));
-const remaining = js.replace(exchange, "").replace(direct, "").replace(download, "");
+const trace = js.match(/fetch\("\/cdn-cgi\/trace",\s*\{\s*cache:\s*"no-store",\s*credentials:\s*"omit",\s*redirect:\s*"error",?\s*\}\)/)?.[0];
+assert.ok(trace);
+const remaining = js.replace(exchange, "").replace(direct, "").replace(download, "").replace(trace, "");
 assert.doesNotMatch(remaining, /api\.openai\.com|Authorization:|Bearer |\bfetch\s*\(/);
 assert.doesNotMatch(html, /sk-(?:proj-|admin-)?[A-Za-z0-9_-]{24,}|ek_[A-Za-z0-9_-]{24,}/);
 const directUi = read("src", "personal-direct.js");
@@ -103,7 +105,13 @@ for (const file of [
 assert.match(field, /connect-src https:\/\/api\.openai\.com\/v1\/realtime\/translations\/client_secrets;/);
 assert.ok(direct.includes("https://api.openai.com/v1/realtime/translations/calls"));
 assert.match(js, /setAttribute\("sandbox",\s*"allow-scripts"\)/);
-assert.equal(Array.from(js.matchAll(/\bfetch\s*\(/g)).length, 3);
+assert.equal(Array.from(js.matchAll(/\bfetch\s*\(/g)).length, 4);
+assert.doesNotMatch(html, /SONORA_ECHO_SEAL|__ECHO_[A-Z_]+__|__EARTH__|__COUNTRIES__/);
+for (const [key,labels] of Object.entries(json("src","echo-ui.json"))) {
+  assert.equal(labels.length, keys.length, key);
+  const args = s => [...s.matchAll(/\{\d\}/g)].map(x=>x[0]).sort().join(",");
+  assert.ok(labels.every(s=>s.trim() && args(s)===args(labels[0])),key);
+}
 assert.ok(js.includes("await fetch(signedUrl,"));
 assert.match(html, /<title>Sonora · /);
 assert.ok(!html.includes("Voice Connect"));

@@ -83,6 +83,12 @@ function layout(inBrowser) {
     .replace("__LIVE_SEARCH_UI__", () => load("src", "live-search-ui.js"))
     .replace("__INVITATIONS__", () => load("src", "invitations.js"))
     .replace("__NAVIGATION__", () => load("src", "navigation.js"))
+    .replace("__ECHOES__", () => load("src","echoes.js"))
+    .replace("__ECHO_GLOBE__", () => "/* " + load("assets","world-atlas-LICENSE") + " */\n" + load("src","echo-globe.js"))
+    .replace("__ECHO_ROOM__", () => load("src","echo-room.js"))
+    .replace("__ECHO_STRINGS__", () => JSON.stringify(data("src","echo-ui.json")))
+    .replace("__COUNTRIES__", () => JSON.stringify(data("src","country-centers.json")))
+    .replace("__EARTH__", () => load("src","earth.b64").trim())
     .replace("__PERSONAL__", () => load("src", "personal.js"))
     .replace("__DAY_ALLOWANCE__", () => load("src", "day-allowance.js"))
     .replace("__DIRECT_TRANSLATION__", () => load("src", "direct-translation.js"))
@@ -106,7 +112,7 @@ function layout(inBrowser) {
     "\n" +
     load("src", "key-guide.css") +
     "\n" +
-    load("src", "personal-direct.css");
+    load("src", "personal-direct.css") + "\n" + load("src","echoes.css");
   const searchField = load("src", "search.html").trim();
   const ui = load("src", "shell.html")
     .replace("__MARK__", () => compactMark)

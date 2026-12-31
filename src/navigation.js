@@ -64,6 +64,7 @@ const supportDialog = $(".support");
 const personalBudget = $(".personalBudget");
 __PERSONAL__;
 function budgetLayout() {
+  worldEchoes.present();
   const onStage = view === "list" || view === "thread";
   personal.sync();
   if (!onStage) return;
@@ -80,6 +81,7 @@ function budgetLayout() {
   aside.style.top = y + (personalBudget.hidden ? 0 : 52) + 12 + "px";
 }
 function openPanel() {
+  worldEchoes.refresh();
   if (stream || pendingMic) releaseMic();
   personal.show();
   supportDialog.classList.add("personalDialog");
@@ -115,6 +117,7 @@ function navCopy() {
   privateLive.syncPin();
   personal.sync();
   followCopy();
+  worldEchoes.present();
   landing.setAttribute("aria-label", msg("topics"));
   $(".create").textContent = "＋ " + msg("post");
   syncBoards();

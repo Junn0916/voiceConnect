@@ -1,0 +1,496 @@
+#sonora-paper .echoNotice,
+#sonora-paper .echoOwned,
+#sonora-paper .echoChoice,
+#sonora-paper .echoComposer {
+  padding: 15px 18px;
+  border: 1px solid #dae6f8;
+  border-radius: 19px;
+  background: linear-gradient(110deg, #f4f9ff, #fff 80%);
+  box-shadow: 0 6px 22px #2d619a0a;
+  color: #172338;
+  text-align: left;
+}
+#sonora-paper .echoNotice {
+  margin: 4px auto 9px;
+  width: min(850px, 92%);
+  display: flex;
+  position: relative;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  padding-right: 47px;
+  z-index: 3;
+}
+#sonora-paper .echoCopy {
+  flex: 1 1 315px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#sonora-paper .echoCopy strong,
+#sonora-paper .echoOwned strong {
+  font-size: 14px;
+  font-weight: 540;
+}
+#sonora-paper .echoCopy small,
+#sonora-paper .echoOwned small,
+#sonora-paper .echoChoice small {
+  color: #5a6981;
+  display: block;
+  font-size: 12px;
+  margin-top: 5px;
+  line-height: 1.55;
+}
+#sonora-paper .echoActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#sonora-paper .echoActions button,
+#sonora-paper .echoWrite,
+#sonora-paper .echoShare {
+  min-height: 40px;
+  padding: 7px 13px;
+  border-radius: 24px;
+  font-size: 13px;
+  line-height: 1.35;
+  white-space: normal;
+}
+#sonora-paper .echoNotice .echoActions {
+  margin-left: auto;
+}
+#sonora-paper .echoActions button:not(.pill) {
+  color: #365680;
+}
+#sonora-paper .echoActions button:hover:not(.pill) {
+  background: #edf4ff;
+}
+#sonora-paper .echoX {
+  position: absolute;
+  top: 3px;
+  right: 2px;
+  height: 40px;
+  width: 40px;
+  color: #68788e;
+}
+#sonora-paper .echoAccount {
+  margin: 12px 0;
+}
+#sonora-paper .echoOwned {
+  padding: 12px;
+}
+#sonora-paper .echoOwned .echoActions {
+  gap: 4px;
+}
+#sonora-paper .echoOwned button {
+  padding: 6px 8px;
+  font-size: 12px;
+}
+#sonora-paper .echoLibrary {
+  margin: 13px 0;
+  font-size: 13px;
+}
+#sonora-paper .echoLibrary summary {
+  cursor: pointer;
+  color: #3b6398;
+}
+#sonora-paper .echoLibrary button {
+  width: 100%;
+  padding: 9px;
+  text-align: left;
+  justify-content: flex-start;
+  white-space: normal;
+  border-bottom: 1px solid var(--rule);
+}
+#sonora-paper .echoSelector {
+  margin: 14px 0;
+}
+#sonora-paper .echoShare {
+  width: 100%;
+  border: 1px solid #d9e1ed;
+  gap: 9px;
+  font-weight: 550;
+}
+#sonora-paper .echoShare::before {
+  content: "";
+  height: 16px;
+  width: 16px;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at center, transparent 4px, #548cea 4.5px, transparent 5.5px),
+    linear-gradient(transparent 46%, #548cea 46% 54%, transparent 54%);
+  border: 1px solid #548cea;
+}
+#sonora-paper .echoShare:hover,
+#sonora-paper .echoShare[aria-expanded="true"] {
+  color: #245caa;
+  background: #f3f8ff;
+  border-color: #c9dcee;
+}
+#sonora-paper .echoChoice {
+  margin: 10px 0 16px;
+  font-size: 14px;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+#sonora-paper .echoChoice p {
+  font-size: 13px;
+  margin: 5px 0 12px;
+}
+#sonora-paper .echoChoice strong {
+  font-size: 16px;
+  line-height: 1.45;
+}
+#sonora-paper .echoMinutes {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+#sonora-paper .echoMinutes button {
+  flex: 1 1 55px;
+  background: #fff;
+  border: 1px solid #dde4ed;
+  border-radius: 12px;
+  min-height: 42px;
+  padding: 5px;
+  font-size: 12px;
+  white-space: normal;
+}
+#sonora-paper .echoMinutes button[aria-pressed="true"] {
+  color: white;
+  background: #171b21;
+  border-color: #171b21;
+}
+#sonora-paper .echoMinutes button:disabled {
+  color: #98a1b1;
+  background: #f7f8fa;
+}
+#sonora-paper .echoOrigin {
+  display: flex;
+  gap: 8px;
+}
+#sonora-paper .echoName,
+#sonora-paper .echoOrigin select {
+  appearance: auto;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  font: 16px var(--type);
+  margin-top: 12px;
+  background: white;
+  color: #192431;
+  border: 1px solid #d5dfea;
+  border-radius: 12px;
+  padding: 0 10px;
+}
+#sonora-paper .echoName::placeholder {
+  font-size: 13px;
+}
+#sonora-paper .echoAgree {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+#sonora-paper .echoAgree input {
+  flex: none;
+  margin: 1px 0;
+  width: 18px;
+  height: 18px;
+  accent-color: #17654b;
+}
+#sonora-paper .echoRoom {
+  font: 400 14px/1.45 var(--type);
+  margin: auto;
+  width: min(970px, 99vw);
+  max-width: 100vw;
+  height: auto;
+  max-height: 100dvh;
+  padding: 18px 20px 15px;
+  color: #141820;
+  background: #fff;
+  box-shadow: 0 20px 120px #17335b14;
+  border: none;
+  border-radius: 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  container-type: inline-size;
+  text-align: center;
+}
+#sonora-paper .echoRoom::backdrop {
+  background: #fffefaed;
+  backdrop-filter: blur(18px);
+}
+#sonora-paper:has(.echoRoom[open]) .world {
+  pointer-events: none;
+}
+html:has(.echoRoom[open]) {
+  overflow: hidden;
+}
+#sonora-paper .we-head {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+}
+#sonora-paper .we-head strong {
+  font-size: 19px;
+  font-weight: 570;
+  letter-spacing: -0.7px;
+}
+#sonora-paper .echoBack {
+  height: 42px;
+  width: 42px;
+  border-radius: 50%;
+}
+#sonora-paper .echoBack:hover {
+  background: #f4f6fa;
+}
+#sonora-paper .echoBack svg {
+  width: 21px;
+  height: 21px;
+}
+#sonora-paper .echoWrite {
+  margin-left: auto;
+}
+#sonora-paper .we-signal {
+  font-size: 13px;
+  color: #4c6fa2;
+  min-height: 22px;
+  margin: 0 auto;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+#sonora-paper .echoTitle {
+  font-weight: 580;
+  font-size: clamp(23px, 4cqw, 29px);
+  margin: 5px auto;
+  line-height: 1.35;
+}
+#sonora-paper .we-now {
+  display: flex;
+  gap: 9px;
+  justify-content: center;
+  align-items: center;
+  min-height: 21px;
+  font-size: 13px;
+  color: #3a6195;
+}
+#sonora-paper .we-now::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #5386ce;
+  box-shadow: 0 0 0 4px #edf5ff;
+}
+#sonora-paper .echoRoom[data-state="playing"] .we-now::before {
+  background: #149764;
+  box-shadow: 0 0 0 4px #e6f6ee;
+}
+#sonora-paper .we-stage {
+  position: relative;
+  isolation: isolate;
+}
+#sonora-paper .we-space {
+  height: clamp(306px, min(64cqw, 49dvh), 456px);
+}
+#sonora-paper .we-globe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#sonora-paper button.we-orb {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  padding: 0;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  z-index: 2;
+}
+#sonora-paper .we-orb:active {
+  cursor: grabbing;
+}
+#sonora-paper .we-note {
+  position: relative;
+  z-index: 3;
+  text-align: left;
+  width: min(365px, 96%);
+  min-height: 120px;
+  margin: 0 auto;
+  padding: 13px 16px 16px;
+  border-radius: 17px;
+  border: 1px solid #dce6f4;
+  box-shadow: 0 9px 32px #23488010;
+  background: white;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+#sonora-paper .we-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #68758b;
+}
+#sonora-paper .we-meta b {
+  color: #233752;
+  font-weight: 550;
+  font-size: 13px;
+}
+#sonora-paper .we-meta b:before {
+  display: inline-block;
+  content: "";
+  height: 6px;
+  width: 6px;
+  vertical-align: middle;
+  background: #387cea;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+#sonora-paper .we-meta time {
+  font-variant-numeric: tabular-nums;
+}
+#sonora-paper .we-waves {
+  height: 18px;
+  width: 43px;
+  display: flex;
+  margin-left: auto;
+  align-items: center;
+  justify-content: space-between;
+}
+#sonora-paper .we-waves i {
+  height: 3px;
+  width: 2px;
+  background: #477dda;
+  border-radius: 3px;
+}
+#sonora-paper .we-caption {
+  font-size: 15px;
+  line-height: 1.45;
+  min-height: 2.9em;
+  margin: 8px 0 4px;
+}
+#sonora-paper .we-trans {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #496482;
+}
+#sonora-paper .we-summary {
+  margin: 19px 0 10px;
+  font-size: 12px;
+  color: #576984;
+}
+#sonora-paper .we-credit {
+  font-size: 10px;
+  color: #737f92;
+}
+#sonora-paper .we-words {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+#sonora-paper .we-words span {
+  position: absolute;
+  white-space: nowrap;
+  font-size: clamp(11px, 1.7cqw, 13.5px);
+  line-height: 18px;
+  color: #3869ae;
+  padding: 0 3px;
+  background: #ffffffed;
+  border-radius: 12px;
+  opacity: 0;
+  animation: echo-upright 56s linear infinite;
+}
+#sonora-paper .we-words.orbiting {
+  animation: echo-spin 56s linear infinite;
+  opacity: 1;
+  transition: opacity 1s 0.45s;
+}
+#sonora-paper .we-words.orbiting span {
+  opacity: 1;
+  transition: opacity 0.7s var(--enter);
+}
+@keyframes echo-spin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+@keyframes echo-upright {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(-360deg);
+  }
+}
+#sonora-paper .echoComposer {
+  position: relative;
+  width: min(410px, 98%);
+  margin: 13px auto 0;
+}
+#sonora-paper .echoComposer p {
+  margin: 6px 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #4b607c;
+}
+#sonora-paper .echoComposer canvas {
+  display: block;
+  width: 100%;
+  height: 30px;
+}
+#sonora-paper .echoComposer .echoMessage {
+  font-size: 12px;
+  color: #3a5f97;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+#sonora-paper .echoComposer .echoActions {
+  justify-content: flex-end;
+  gap: 4px;
+}
+#sonora-paper .echoComposer button {
+  font-size: 13px;
+  padding: 7px 9px;
+}
+#sonora-paper .echoComposer button:disabled {
+  opacity: 0.45;
+}
+@media (max-width: 650px) {
+  #sonora-paper .echoRoom {
+    width: 100%;
+    height: 100%;
+    padding: 12px 10px;
+    border-radius: 0;
+  }
+  #sonora-paper .echoNotice {
+    padding: 12px 36px 12px 14px;
+  }
+  #sonora-paper .echoActions button {
+    padding: 6px 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #sonora-paper .we-words.orbiting,
+  #sonora-paper .we-words.orbiting span {
+    animation: none;
+    transform: translate(-50%, -50%);
+    transition: none;
+  }
+}

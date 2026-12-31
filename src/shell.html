@@ -43,6 +43,7 @@
       </div>
     </div>
   </header>
+  <aside class="echoNotice" hidden></aside>
   <aside class="followMoment" hidden>
     <div class="followCopy" role="status">
       <strong></strong>
@@ -87,4 +88,40 @@
   </div>
   <dialog class="support" aria-labelledby="vc-panel-title"></dialog>
   <dialog class="support createLiveDialog" aria-labelledby="vc-new-live"></dialog>
+  <dialog class="echoRoom" aria-labelledby="echo-title">
+    <div class="we-head">
+      <button type="button" class="echoBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+      <strong>Sonora</strong>
+      <button type="button" class="echoWrite pill"></button>
+    </div>
+    <div class="we-signal" role="status"></div>
+    <h2 id="echo-title" class="echoTitle"></h2>
+    <div class="we-now" role="status"></div>
+    <section class="echoComposer" hidden>
+      <strong class="echoPrompt"></strong>
+      <p class="echoPrivacy"></p>
+      <div class="echoOrigin"><select class="echoLanguage"></select><select class="echoCountry"></select></div>
+      <canvas width="420" height="58" hidden aria-hidden="true"></canvas>
+      <div class="echoMessage" role="status"></div>
+      <div class="echoActions">
+        <button type="button" class="echoCancel"></button>
+        <button type="button" class="echoRecord"></button>
+        <button type="button" class="echoPreview"></button>
+        <button type="button" class="echoSend pill"></button>
+      </div>
+    </section>
+    <div class="we-stage">
+      <canvas class="we-globe" aria-hidden="true"></canvas>
+      <button class="we-orb" type="button"></button>
+      <div class="we-words" aria-hidden="true"></div>
+      <div class="we-space"></div>
+      <div class="we-note" hidden>
+        <div class="we-meta"><b></b><span></span><div class="we-waves" aria-hidden="true"></div><time></time></div>
+        <div class="we-caption" dir="auto"></div>
+        <div class="we-trans" dir="auto"></div>
+      </div>
+    </div>
+    <div class="we-summary"><span class="we-count"></span> · <span class="we-listen"></span></div>
+    <small class="we-credit">Natural Earth 1:50m · world-atlas 2.0.2</small>
+  </dialog>
 </div>

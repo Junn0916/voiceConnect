@@ -4,7 +4,12 @@ const personal = (() => {
     "M15.5 3.5a5 5 0 1 1-2 9.58L10 16.5H7.5V19H5v2H2.5v-4.2l8.36-8.35a5 5 0 0 1 4.64-4.95ZM17 7.5h.1";
   __KEY_GUIDE__;
   const shortcut = $(".personalShortcut");
-  let linked = false, busy = false, lastError = "", expiresAt = 0, idleAt = 0, clockTimer;
+  let linked = false,
+    busy = false,
+    lastError = "",
+    expiresAt = 0,
+    idleAt = 0,
+    clockTimer;
   __DAY_ALLOWANCE__;
   __DIRECT_TRANSLATION__;
   __PERSONAL_DIRECT__;
@@ -33,7 +38,7 @@ const personal = (() => {
     }
     shortcut.title = msg("personalApi") + " · " + msg(status()) + " · " + remaining(next);
   }
-  const status = () => linked ? "apiEnabled" : "apiUnlinked";
+  const status = () => (linked ? "apiEnabled" : "apiUnlinked");
   function sync() {
     syncPersonalBudget();
     titleBtn(shortcut, "key", msg("personalApi"));
@@ -61,6 +66,12 @@ const personal = (() => {
     const provider = el(supportDialog, "div", "apiProvider");
     el(provider, "span", "", msg("openaiOnly"));
     el(provider, "code", "", "gpt-realtime-translate");
+    if (securePage)
+      worldEchoes.account(supportDialog, grantSession, async (share) => {
+        await dailyLedger().release(Date.parse(share.ends_at), share.allowance, share.spent);
+        grantSession?.refresh();
+        reload();
+      });
     if (!linked) return directSetup();
     const state = el(supportDialog, "div", "apiState linked");
     el(state, "i");
@@ -87,9 +98,20 @@ const personal = (() => {
     const output = el(line, "div", "personalText");
     output.setAttribute("role", "status");
     output.hidden = true;
-    const request = button(tools, "tiny requestTranslation", "cc", msg("translateClip"), () => {
+    const request = button(tools, "tiny requestTranslation", "cc", msg("translateClip"), async () => {
       updateClock();
-      if (!grantSession) return openPanel();
+      if (!grantSession || !grantSession.left) {
+        if (busy) return;
+        busy = true;
+        sync();
+        try {
+          if (!(await worldEchoes.translate(post, line, output))) openPanel();
+        } finally {
+          busy = false;
+          sync();
+        }
+        return;
+      }
       if (!busy) requestDirect(post, output, line);
     });
     request.disabled = busy;

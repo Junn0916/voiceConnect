@@ -2,3 +2,8 @@
 enabled = true
 verify_jwt = true
 entrypoint = "./functions/sonora-turn/index.ts"
+
+[functions.sonora-echo]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/sonora-echo/index.ts"

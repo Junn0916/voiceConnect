@@ -54,12 +54,14 @@ export function createForum(client) {
     if (!response.ok) throw Error("Audio unavailable");
     return response.blob();
   }
-  function watch(refresh, offers = () => {}) {
+  function watch(refresh, offers = () => {}, echoes = () => {}) {
     const channel = client.channel("sonora-forum", { config: { private: true } })
       .on("postgres_changes", { event: "*", schema: "public", table: "sonora_posts" }, refresh)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "sonora_offers" }, offers)
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "sonora_offers" }, offers)
-      .subscribe((state) => { if (state === "SUBSCRIBED") { refresh(); offers(); } });
+      .on("postgres_changes", { event: "*", schema: "public", table: "sonora_shares" }, echoes)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "sonora_echoes" }, echoes)
+      .subscribe((state) => { if (state === "SUBSCRIBED") { refresh(); offers(); echoes(); } });
     return () => client.removeChannel(channel);
   }
   return { list, publish, vote, download, watch, identify };

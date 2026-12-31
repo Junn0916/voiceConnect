@@ -12,7 +12,7 @@ let queue = Promise.resolve();
 const locks = {
   request(name, f) {
     assert.ok(name.startsWith("voiceconnect.audio-day."));
-    queue = queue.then(f);
+    queue = queue.then(f, f);
     return queue;
   },
 };
@@ -66,6 +66,43 @@ fields.clear();
 now = epoch;
 assert.equal(await makeLedger().begin(0, allowed), null);
 assert.equal(await makeLedger().begin(6, rejected), null);
+const pledgeSession = await capture(6);
+const another = await capture(6);
+const ledger = makeLedger();
+await assert.rejects(
+  pledgeSession.sponsor(4 * hour, false, () => {
+    throw Error("unexpected");
+  }),
+  /limit/,
+);
+await assert.rejects(
+  pledgeSession.sponsor(3 * hour, false, () => {
+    throw Object.assign(Error("upstream"), { rejected: true });
+  }),
+  /upstream/,
+);
+assert.equal(ledger.current().left, 6 * hour);
+const concurrent = await Promise.allSettled(
+  [pledgeSession, another].map((s) =>
+    s.sponsor(3 * hour, false, ({ token }) => assert.equal(token, mockGrant().value)),
+  ),
+);
+assert.equal(concurrent.filter((t) => t.status === "fulfilled").length, 1);
+assert.equal(ledger.current().left, 3 * hour);
+assert.ok(!JSON.stringify([...fields]).includes("ek_"));
+await pledgeSession.sponsor(0, true, () => true);
+assert.equal(ledger.current().left, 3 * hour);
+await ledger.release(pledgeSession.until, 3 * hour, hour);
+assert.equal(ledger.current().left, 5 * hour);
+await ledger.release(pledgeSession.until, 3 * hour, hour);
+assert.equal(ledger.current().left, 5 * hour);
+fields.clear();
+const exact = await capture(3);
+await exact.sponsor(3 * hour, false, () => true);
+const renewedAtZero = await capture(3);
+assert.equal(renewedAtZero.left, 0);
+assert.equal(await renewedAtZero.reserve(1), false);
+fields.clear();
 await assert.rejects(
   translationAllowance(makeLedger(), 1, { value: fakeKey, expires: epoch / 1000 + 60 }, allowed),
 );
@@ -98,7 +135,7 @@ function isolated(exchanger) {
     Date: runtime.Date,
     parent,
     AbortController,
-    document: { documentElement: {}, querySelector: q => q === "input[type=file]" ? picker : control },
+    document: { documentElement: {}, querySelector: (q) => (q === "input[type=file]" ? picker : control) },
     window: { addEventListener: (id, f) => (listeners[id] = f) },
     fetch: exchanger,
     setTimeout,
@@ -133,8 +170,11 @@ const field = isolated(async (url, req) => {
 field.fill("not-a-key");
 assert.equal(field.posted.at(-1), "format");
 for (const [name, text] of [
-  ["a.txt", fakeKey + "\\n" + fakeKey], [".env", fakeKey], ["b.txt", "x".repeat(4097)],
-  ["c.txt", "not a project key"], ["d.key", "sk-admin-" + "x".repeat(60)],
+  ["a.txt", fakeKey + "\\n" + fakeKey],
+  [".env", fakeKey],
+  ["b.txt", "x".repeat(4097)],
+  ["c.txt", "not a project key"],
+  ["d.key", "sk-admin-" + "x".repeat(60)],
 ]) {
   await field.importFile(name, text);
   assert.equal(field.posted.at(-1), "invalidFile");

@@ -1,9 +1,10 @@
 // Keep only a session grant in memory. A renewed grant reuses today's ledger.
 async function translationAllowance(ledger, hours, credential, accept) {
   if (
-    !credential || !/^ek_[A-Za-z0-9._-]{6,2045}$/.test(credential.value) ||
-      !Number.isSafeInteger(credential.expires) ||
-      credential.expires * 1000 <= Date.now()
+    !credential ||
+    !/^ek_[A-Za-z0-9._-]{6,2045}$/.test(credential.value) ||
+    !Number.isSafeInteger(credential.expires) ||
+    credential.expires * 1000 <= Date.now()
   )
     throw Error();
   const record = await ledger.begin(hours, accept);
@@ -27,8 +28,18 @@ async function translationAllowance(ledger, hours, credential, accept) {
     refresh() {
       const current = ledger.current();
       if (!current || current.start !== record.start || current.hours !== record.hours) return false;
-      left = Math.min(left, current.left);
-      return left > 0;
+      left = current.left;
+      return left > 0 || current.shared > 0;
+    },
+    // Only called by the separate final Share confirmation. Never exports a project key.
+    async sponsor(amount, renew, commit) {
+      const send = (r) => {
+        if (!active || !token || Date.now() + 10000 >= end || !r || r.start !== record.start)
+          throw Object.assign(Error("expired"), { rejected: true });
+        return commit({ token, expires: end, until: r.until, left: r.left });
+      };
+      if (renew) return send(ledger.current());
+      return ledger.pledge(record.start, amount, send);
     },
     async reserve(duration) {
       const updated = await ledger.reserve(record.start, duration, end, () => active);

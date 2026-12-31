@@ -38,12 +38,15 @@ function disposeField() {
   disconnectField?.();
   disconnectField = null;
 }
-function mountField(parent, notice, notify) {
+function mountField(parent, notice, notify, plan) {
   disposeField();
   const iframe = el(parent, "iframe", "isolatedKey");
   iframe.setAttribute("sandbox", "allow-scripts");
   iframe.setAttribute("referrerpolicy", "no-referrer");
-  iframe.setAttribute("allow", "camera 'none'; microphone 'none'; geolocation 'none'; clipboard-read 'none'");
+  iframe.setAttribute(
+    "allow",
+    "camera 'none'; microphone 'none'; geolocation 'none'; clipboard-read 'none'",
+  );
   iframe.title = msg("projectKeyLabel");
   const nonce = Array.from(crypto.getRandomValues(new Uint8Array(18)), (n) =>
     n.toString(16).padStart(2, "0"),
@@ -63,12 +66,17 @@ function mountField(parent, notice, notify) {
       if (waiting && data !== "failed") return;
       waiting = false;
       notice.textContent =
-        data === "failed" ? msg("keyFailed") : data === "format" ? msg("badKeyType") :
-        data === "invalidFile" ? msg("badKeyFile") : "";
+        data === "failed"
+          ? msg("keyFailed")
+          : data === "format"
+            ? msg("badKeyType")
+            : data === "invalidFile"
+              ? msg("badKeyFile")
+              : "";
       notify(data === "ready", false);
     } else if (waiting && data?.value && data?.expires) {
       waiting = false;
-      if (!(await beginDirect(data, iframe))) {
+      if (!(await beginDirect(data, iframe, plan()))) {
         if (iframe.isConnected) {
           notice.textContent = msg("quotaUnavailable");
           port1.postMessage("reset");
@@ -97,16 +105,11 @@ function mountField(parent, notice, notify) {
     port1.postMessage("authorize");
   };
 }
-async function beginDirect(credential, source) {
+async function beginDirect(credential, source, plan) {
   const accept = () => !linked && securePage && source.isConnected && supportDialog.open;
   if (!accept()) return false;
   try {
-    const active = await translationAllowance(
-      dailyLedger(),
-      selectedHours,
-      credential,
-      accept,
-    );
+    const active = await translationAllowance(dailyLedger(), selectedHours, credential, accept);
     if (!accept()) {
       active.close();
       return false;
@@ -121,9 +124,26 @@ async function beginDirect(credential, source) {
   expiresAt = grantSession.end;
   idleAt = Math.min(expiresAt, Date.now() + 900000);
   clockTimer = setInterval(updateClock, 1000);
+  if (plan) await shareTime(plan);
   navCopy();
   reload();
   return true;
+}
+async function shareTime(plan) {
+  const session = grantSession;
+  busy = true;
+  try {
+    await worldEchoes.activate(session, plan);
+    lastError = "";
+  } catch (error) {
+    lastError = error.message === "limit" ? "notEnoughTime" : "apiRequestFailed";
+    await worldEchoes.refresh();
+  } finally {
+    if (session === grantSession) {
+      session.refresh();
+      busy = false;
+    }
+  }
 }
 function drawUsage(parent, quota) {
   const group = el(parent, "div", "usageLimit");
@@ -135,7 +155,7 @@ function drawUsage(parent, quota) {
   meter.max = quota.maximum;
   meter.value = quota.left;
 }
-function chooseHours(parent, existing) {
+function chooseHours(parent, existing, changed) {
   const field = el(parent, "fieldset", "pairTime dayChoices");
   el(field, "legend", "", msg("dailyAudio"));
   if (existing) {
@@ -157,6 +177,7 @@ function chooseHours(parent, existing) {
     const chip = button(group, "money", "", "", () => {
       selectedHours = hours;
       for (const opt of $$("button", group)) opt.setAttribute("aria-pressed", String(opt === chip));
+      changed();
     });
     el(chip, "span", "", hours === 24 ? msg("fullDay") : msg("apiHours", hours));
     el(chip, "small", "", "≈ $" + (rate * hours * 60).toFixed(2));
@@ -181,14 +202,23 @@ function directSetup() {
     el(setup, "div", "dialogError", msg("quotaUnavailable"));
     return;
   }
-  if (existing && !existing.left) {
+  if (existing && !existing.left && !existing.shared) {
     chooseHours(setup, existing);
     el(setup, "div", "dialogError", msg("audioUsed"));
     return;
   }
   const holder = el(setup, "div", "frameHolder");
   el(setup, "div", "keyPrivacy", msg("directRisk"));
-  const allowance = chooseHours(setup, existing);
+  const allowance = chooseHours(setup, existing, () => {
+    sharing?.update();
+    enforceLimits();
+  });
+  let ready = false,
+    pendingPlan = null;
+  const sharing =
+    existing?.shared || worldEchoes.hasShare()
+      ? null
+      : worldEchoes.selector(setup, () => existing?.left ?? selectedHours * hourMs, enforceLimits);
   const warning = el(setup, "section", "keyChecks");
   const title = el(warning, "div", "checkTitle");
   title.append(icon("key"));
@@ -211,35 +241,66 @@ function directSetup() {
   });
   const details = el(setup, "div", "apiInfo");
   el(details, "div", "dayTerms", msg("dayTerms"));
-  el(details, "div", "", msg("directConsent"));
+  const privateNotice = el(details, "div", "", msg("directConsent"));
   const notice = el(setup, "div", "dialogError", lastError ? msg(lastError) : "");
   notice.setAttribute("role", "alert");
-  let ready = false;
   const submit = button(setup, "pill directSubmit", "", msg("apiActivate"), () => {
-    if (!submit.disabled && checks.every(box => box.checked)) authorize();
+    if (!submit.disabled && checks.every((box) => box.checked) && (!sharing || sharing.valid())) {
+      pendingPlan = sharing?.plan();
+      authorize();
+    }
   });
-  const authorize = mountField(holder, notice, notify);
+  const authorize = mountField(holder, notice, notify, () => pendingPlan);
   function enforceLimits() {
-    submit.disabled = !ready || !checks.every(box => box.checked);
+    privateNotice.hidden = !!sharing?.active();
+    submit.disabled = !ready || !checks.every((box) => box.checked) || (sharing && !sharing.valid());
+    titleBtn(submit, "", sharing?.active() ? sharing.label() : msg("apiActivate"));
   }
   function notify(valid, waiting) {
     ready = valid;
     for (const control of [...checks, allowance]) control.disabled = waiting;
-    submit.disabled = waiting || !valid || !checks.every((box) => box.checked);
-    titleBtn(submit, "", msg(waiting ? "connectingApi" : "apiActivate"));
+    const form = $(".echoSelector", setup);
+    if (form) form.inert = waiting;
+    enforceLimits();
+    if (waiting) titleBtn(submit, "", msg("connectingApi"));
   }
   for (const check of checks) check.addEventListener("change", enforceLimits);
   enforceLimits();
 }
 function directStatus() {
   drawUsage(supportDialog, grantSession);
-  el(supportDialog, "p", "apiHelp", msg("directConsent"));
+  if (lastError) el(supportDialog, "div", "dialogError", msg(lastError));
+  if (!busy && !worldEchoes.hasShare() && grantSession.left >= 600000) {
+    const sharing = worldEchoes.selector(
+      supportDialog,
+      () => grantSession.left,
+      () => {
+        submit.hidden = !sharing.active();
+        submit.disabled = !sharing.valid();
+        submit.textContent = sharing.label();
+      },
+    );
+    const submit = button(supportDialog, "pill directSubmit", "", sharing.label(), async () => {
+      if (!sharing.valid() || busy || !sharing.active()) return;
+      submit.disabled = true;
+      submit.textContent = msg("connectingApi");
+      await shareTime(sharing.plan());
+      reload();
+    });
+    submit.hidden = true;
+  }
+  if (!worldEchoes.hasShare()) el(supportDialog, "p", "apiHelp", msg("directConsent"));
   button(supportDialog, "pill apiConfirm", "", msg("clearGrant"), () => {
     lastError = "";
     forget();
     reload();
   });
-  const note = el(supportDialog, "div", "disclaimer", msg("dayTerms") + " " + msg("directEnd"));
+  const note = el(
+    supportDialog,
+    "div",
+    "disclaimer",
+    msg("dayTerms") + " " + (worldEchoes.hasShare() ? worldEchoes.terms() : msg("directEnd")),
+  );
   platformLink(note, msg("openPlatform"));
 }
 async function requestDirect(post, output, line) {
@@ -325,7 +386,8 @@ function syncPersonalBudget() {
   }
   clearTimeout(quotaExpiry);
   if (!visible) return;
-  if (!grantSession) quotaExpiry = setTimeout(syncPersonalBudget, Math.max(10, data.until - Date.now() + 20));
+  if (!grantSession)
+    quotaExpiry = setTimeout(syncPersonalBudget, Math.max(10, data.until - Date.now() + 20));
   const time = quotaTime(data.left);
   const limit = msg("apiHours", data.maximum / hourMs);
   const tag = $("small", personalBudget);

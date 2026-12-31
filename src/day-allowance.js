@@ -16,7 +16,7 @@ function createUsageWindow({ storage, locks, now = Date.now }) {
   function current() {
     const value = storage.getItem(name);
     if (!value) return null;
-    const [start, hours, used] = JSON.parse(value);
+    const [start, hours, used, shared = 0] = JSON.parse(value);
     if (
       !Number.isSafeInteger(start) ||
       start < 0 ||
@@ -24,22 +24,25 @@ function createUsageWindow({ storage, locks, now = Date.now }) {
       !hourLimits.includes(hours) ||
       !Number.isSafeInteger(used) ||
       used < 0 ||
-      used > hours * hourMs
+      used > hours * hourMs ||
+      !Number.isSafeInteger(shared) ||
+      shared < 0 ||
+      shared > Math.min(used, 3 * hourMs)
     )
       throw Error("invalid allowance");
     const until = start + dayMs;
     if (now() >= until) return null;
-    return { start, until, hours, used, maximum: hours * hourMs, left: hours * hourMs - used };
+    return { start, until, hours, used, shared, maximum: hours * hourMs, left: hours * hourMs - used };
   }
-  function save(start, hours, used) {
-    storage.setItem(name, JSON.stringify([start, hours, used]));
+  function save(start, hours, used, shared = 0) {
+    storage.setItem(name, JSON.stringify([start, hours, used, shared]));
     return current();
   }
   function begin(hours, accept) {
     return exclusive(() => {
       if (!accept() || !hourLimits.includes(hours)) return null;
       const prior = current();
-      if (prior) return prior.hours === hours && prior.left > 0 ? prior : null;
+      if (prior) return prior.hours === hours && (prior.left > 0 || prior.shared > 0) ? prior : null;
       return save(now(), hours, 0);
     });
   }
@@ -58,8 +61,45 @@ function createUsageWindow({ storage, locks, now = Date.now }) {
         now() + cost > Math.min(deadline, record.until)
       )
         return null;
-      return save(start, record.hours, record.used + cost);
+      return save(start, record.hours, record.used + cost, record.shared);
     });
   }
-  return { current, begin, reserve, name };
+  // The same cross-tab lock covers local translations and an entire pledge.
+  // Hold the debit if a server response was lost. Do not spend it a second time.
+  function pledge(start, amount, commit) {
+    return exclusive(async () => {
+      const r = current();
+      if (
+        !r ||
+        r.start !== start ||
+        r.shared ||
+        ![600000, 1800000, 3600000, 10800000].includes(amount) ||
+        amount > r.left ||
+        now() >= r.until
+      )
+        throw Error("limit");
+      save(start, r.hours, r.used + amount, amount);
+      try {
+        return await commit(r);
+      } catch (error) {
+        if (error.rejected) save(start, r.hours, r.used);
+        throw error;
+      }
+    });
+  }
+  function release(until, amount, spent) {
+    return exclusive(() => {
+      const r = current();
+      if (
+        r &&
+        r.until === until &&
+        amount === r.shared &&
+        Number.isSafeInteger(spent) &&
+        spent >= 0 &&
+        spent <= amount
+      )
+        return save(r.start, r.hours, r.used - amount + spent, 0);
+    });
+  }
+  return { current, begin, reserve, pledge, release, name };
 }

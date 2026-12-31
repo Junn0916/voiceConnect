@@ -362,7 +362,7 @@
     if (!w) return;
     narrow = w <= 595;
     if (followView && followView !== view) hideInvite();
-    const chromeHeight = $(".navigation").offsetHeight + followMoment.offsetHeight;
+    const chromeHeight = $(".navigation").offsetHeight + followMoment.offsetHeight + $(".echoNotice").offsetHeight;
     const stageHeight = narrow ? clamp(1.4 * w, 575, 650) : clamp(w * 0.7, 650, 820);
     baseHeight = localMode
       ? clamp(
@@ -892,7 +892,7 @@
       fail("noMic");
     }
   }
-  function recordBegin(done, signal, cv) {
+  function recordBegin(done, signal, cv, maxDuration = 60000) {
     if (!window.MediaRecorder) {
       signal("unavailable");
       return;
@@ -923,7 +923,7 @@
         signal("recording");
         timer = setTimeout(() => {
           if (recorder === session && session.state === "recording") session.stop();
-        }, 60000);
+        }, maxDuration);
       },
       signal,
       () => signal("fileHint"),
@@ -1712,6 +1712,7 @@
   reduce.addEventListener("change", () => pulse());
   __BOARDS__;
   __PRIVATE_LIVE__;
+  __ECHOES__
   __NAVIGATION__;
   __FORUM_SYNC__
   navCopy();
@@ -1719,5 +1720,6 @@
   measure();
   pulse(90);
   forumSync?.start();
+  worldEchoes.start();
   if (localMode && location.hash === "#personal-api") openPanel();
 })();

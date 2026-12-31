@@ -98,7 +98,7 @@ const forumSync = (() => {
       unwatch = null;
       return;
     }
-    unwatch ??= forum.watch(schedule, privateLive.offersChanged);
+    unwatch ??= forum.watch(schedule, privateLive.offersChanged, worldEchoes.changed);
     schedule();
   }
   async function vote(post, value) {
