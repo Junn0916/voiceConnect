@@ -2,7 +2,7 @@
 // This socket exchanges titles and room handles only. It never opens the mic.
 const localPairs = localMode && document.documentElement.dataset.localPairs === "true" && !!window.WebSocket;
 const cloudLobby = forum && !(localPairs && new URLSearchParams(location.search).has("local-live"))
-  ? createCloudLobby(liveApi(backend, forum.identify), receiveOffer, () => view === "lobby")
+  ? createCloudLobby(liveApi(backend, forum.identify), receiveOffer, () => view === "home" || view === "lobby")
   : null;
 const inviteServer = !!cloudLobby || localPairs;
 const lobbyMessage = () => msg(inviteServer ? "cloudLive" : "forumUnavailable");
@@ -34,6 +34,12 @@ const scopeCatalog = () => {
   return [...extra, ...samples];
 };
 function refreshOffers() {
+  if (view === "home") {
+    buildDeck();
+    lattice(now());
+    pulse(10);
+    return;
+  }
   if (view !== "lobby") return;
   const next = scopeCatalog();
   if (searchActive) renderResults(false, next);
@@ -55,6 +61,9 @@ function refreshOffers() {
   }
   pulse(10);
 }
+function syncPinAction() {
+  pinMain.disabled = view === "editor" || (!matched && active());
+}
 function syncPin() {
   const visible = mine && !(view === "room" && selected?.key === mine.key);
   root.classList.toggle("hasInvitation", !!visible);
@@ -68,7 +77,7 @@ function syncPin() {
   const text = inviteTitle(mine);
   const line = matched ? msg("joinNow") : msg("waitShort");
   pin.classList.toggle("ready", !!matched);
-  pinMain.disabled = !matched || view === "editor";
+  syncPinAction();
   pinMain.title = text + " · " + line;
   $("strong", pinMain).textContent = text;
   $("small", pinMain).textContent = line;
@@ -79,6 +88,7 @@ titleBtn(cancelWait, "cross", "");
 cancelWait.addEventListener("click", () => cancelInvitation());
 pinMain.addEventListener("click", () => {
   if (matched) enterMatch(anchorCenter(pin));
+  else if (mine && !active()) open(pin, view === "thread" ? current().board : activeBoard);
 });
 function sendOffer(data) {
   if (cloudLobby) {

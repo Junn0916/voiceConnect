@@ -8,12 +8,13 @@
   gap: 6px;
   font-weight: 470;
 }
-#sonora-paper .liveLink:hover {
+#sonora-paper .liveLink:hover,
+#sonora-paper .toPosts:hover {
   color: #161a20;
 }
 #sonora-paper .inPrivate .navLeft {
   min-width: 0;
-  max-width: 42%;
+  max-width: calc(50% - 104px);
   gap: 13px;
 }
 #sonora-paper .inPrivate .topZone {
@@ -26,19 +27,23 @@
 #sonora-paper .inPrivate .language {
   flex: none;
 }
-#sonora-paper .liveHeading {
+#sonora-paper .liveHeading.tabs {
   position: absolute;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 22px;
   letter-spacing: -0.025em;
   color: #1d2127;
   font-weight: 570;
   font-size: 16px;
   line-height: 1;
+}
+#sonora-paper .liveHeading .liveCurrent,
+#sonora-paper .liveHeading .toPosts {
+  font-size: inherit;
 }
 #sonora-paper .liveHeading .liveIcon {
   background: #229569;
@@ -380,9 +385,8 @@
   font-size: 11px;
 }
 @container (max-width:605px) {
-  #sonora-paper .liveHeading {
+  #sonora-paper .liveHeading.tabs {
     font-size: 15px;
-    gap: 7px;
   }
   #sonora-paper .inPrivate .navLeft {
     gap: 6px;
@@ -701,6 +705,27 @@
   }
 }
 @container (max-width:630px) {
+  /* Keep both tabs in reach even beside a long invitation or localized action. */
+  #sonora-paper .navigation.inPrivate:has(.toPosts:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 44px 40px;
+    height: auto;
+  }
+  #sonora-paper .inPrivate:has(.toPosts:not([hidden])) .navLeft {
+    max-width: 100%;
+  }
+  #sonora-paper .inPrivate .liveHeading:has(.toPosts:not([hidden])) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+    position: static;
+    transform: none;
+  }
+  #sonora-paper .inPrivate .liveActions {
+    grid-column: 2;
+    grid-row: 1;
+  }
   #sonora-paper .liveName .details {
     padding: 0 clamp(8px, 2.4cqw, 13px);
     gap: 3px;
@@ -713,7 +738,7 @@
     height: 12px;
   }
   #sonora-paper .waitingCard {
-    width: min(177px, 35cqw);
+    width: min(190px, 52cqw);
   }
   #sonora-paper.hasInvitation .navRight {
     display: none;
@@ -732,10 +757,6 @@
   #sonora-paper .navigation .newLive {
     font-size: 12px;
     padding-inline: 9px;
-  }
-  #sonora-paper .waitingCard {
-    width: calc(50cqw - 52px);
-    min-width: 102px;
   }
   #sonora-paper .invitationStatus > i {
     box-shadow: 0 0 0 2px #eaf7f1;

@@ -10,7 +10,7 @@ const boardButtons = boardIcons.map((d, id) => {
   return { b, label };
 });
 const boardName = (id, lang = locale) => boardLabels[lang][id];
-const labelForBoard = () => (activeBoard === null ? msg("topics") : boardName(activeBoard));
+const labelForBoard = () => (activeBoard === null ? msg("posts") : boardName(activeBoard));
 function updateFeed() {
   groups = allGroups.filter((g) => activeBoard === null || g.board === activeBoard);
   if (activeBoard === null) {
@@ -29,15 +29,15 @@ function syncBoards() {
     b.setAttribute("aria-label", boardName(i));
     b.setAttribute("aria-pressed", String(i === activeBoard));
   });
-  $(".tabs button", header).textContent = labelForBoard();
+  $(".postTab", header).textContent = labelForBoard();
   $(".tabs", header).setAttribute("aria-label", msg("browse"));
   deck.setAttribute("aria-label", labelForBoard());
   if (view === "list") {
-    $(".back span").textContent = activeBoard === null ? msg("back") : msg("topics");
-    target.setAttribute("aria-label", msg("topics"));
+    $(".back span").textContent = activeBoard === null ? msg("back") : msg("posts");
+    target.setAttribute("aria-label", msg("posts"));
     target.disabled = activeBoard === null;
     target.classList.toggle("toHot", !target.disabled);
-    $(".hotReturn", target).textContent = msg("topics");
+    $(".hotReturn", target).textContent = msg("posts");
     note.textContent = forumSync?.message() ?? msg("localOnly");
   }
 }

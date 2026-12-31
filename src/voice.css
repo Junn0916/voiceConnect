@@ -321,7 +321,8 @@
   align-items: center;
   gap: 22px;
 }
-#sonora-paper .tabs button {
+#sonora-paper .tabs button,
+#sonora-paper .tabs [aria-current] {
   position: relative;
   padding: 0;
   min-width: 36px;
@@ -331,11 +332,15 @@
   color: #71747c;
   font-size: 15px;
 }
-#sonora-paper .tabs button[aria-pressed="true"] {
+#sonora-paper .tabs [aria-current] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   font-weight: 600;
   color: var(--ink);
 }
-#sonora-paper .tabs button[aria-pressed="true"]:after {
+#sonora-paper .tabs [aria-current]:not(:has(+ [hidden])):after {
   position: absolute;
   content: "";
   height: 1.5px;
@@ -856,6 +861,14 @@
   color: #283241;
   font-size: var(--title-size);
 }
+#sonora-paper .orbitBoard .liveIcon {
+  flex: none;
+}
+#sonora-paper .orbitBoard .name span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 #sonora-paper .orbitBoard svg {
   width: 18px;
   height: 18px;
@@ -1351,7 +1364,8 @@
 #sonora-paper .paper .mini {
   max-width: calc(100% - var(--reserve, 0px));
 }
-#sonora-paper .tabs button {
+#sonora-paper .tabs button,
+#sonora-paper .tabs [aria-current] {
   font-size: clamp(13px, 2.2cqw, 15px);
 }
 #sonora-paper .tabs {

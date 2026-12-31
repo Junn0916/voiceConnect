@@ -83,17 +83,25 @@ const sent = [];
 let result;
 const waiting = { type: "waiting", entry: { key: "one", title: "Test" } };
 const matched = { type: "matched", guest: false, entry: { ...waiting.entry, subject: "sonora-call:test" } };
+let browsingLive = true;
 const lobby = createCloudLobby({
   async list() { return [waiting.entry, { key: "two" }]; },
   async action(m) { sent.push(m); return result; },
-}, (msg) => received.push(msg), () => true);
+}, (msg) => received.push(msg), () => browsingLive);
 result = waiting;
 await lobby.send({ type: "create" });
 assert.deepEqual(received.at(-1).entries, [{ key: "two" }]);
+// While reading Posts, a match must still reach the waiting card without reopening Live.
+browsingLive = false;
+const beforeMatch = received.length;
 result = matched;
 lobby.changed({ eventType: "DELETE", old: { key: "one" } });
 await new Promise((done) => setImmediate(done));
-assert.ok(received.includes(matched));
+assert.deepEqual(received.slice(beforeMatch), [matched]);
+assert.deepEqual(sent.at(-1), { type: "pulse", key: "one" });
+browsingLive = true;
+await lobby.load();
+assert.deepEqual(received.at(-1).entries, [{ key: "two" }]);
 await lobby.send({ type: "cancel" });
 assert.deepEqual(sent.at(-1), { type: "cancel", key: "one" });
 let resolve;

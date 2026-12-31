@@ -6,6 +6,7 @@ const searchIndex = createLiveSearch(catalogFor(null), liveContent);
 const privateLive = (() => {
   const content = liveContent;
   const heading = $(".liveHeading"),
+    postsButton = $(".toPosts", heading),
     privacy = $(".privateMode");
   const lobby = $(".liveLobby"),
     cloud = $(".liveCloud"),
@@ -19,12 +20,10 @@ const privateLive = (() => {
   const data = () => content[locale];
   let catalog = [],
     page = null;
-  const scopeLabel = () => (board === null ? msg("topics") : boardName(board));
-  let origin = "list",
+  let origin = "home",
     board = null,
     invitations = [],
     selected = null,
-    initialRect,
     transition;
   let orbit = 0,
     hovering = false,
@@ -185,7 +184,7 @@ const privateLive = (() => {
       return { entry, item, label };
     });
     fringe = Array.from({ length: page.size === 6 ? 8 : 12 }, (_, i) =>
-      makeEcho(cloud, null, i, i),
+      makeEcho(cloud, i, i),
     );
     syncControls();
   }
@@ -278,7 +277,7 @@ const privateLive = (() => {
     return pose;
   }
   function layout() {
-    if (mine) pinMain.disabled = !matched || view === "editor";
+    if (mine) syncPinAction();
     if (!active()) return;
     if (view === "lobby") drawOrbit(now(), 0);
     else {
@@ -351,7 +350,6 @@ const privateLive = (() => {
     const from = anchorCenter(source);
     origin = view;
     board = which;
-    initialRect = source;
     halt();
     flightStart = -30;
     flat = flyFrom = 1;
@@ -366,7 +364,8 @@ const privateLive = (() => {
     travel(heading, from, 810);
     lobby.focus({ preventScroll: true });
   }
-  function backFromLive() {
+  postsButton.addEventListener("click", () => backFromLive("list"));
+  function backFromLive(destination = origin) {
     if (view === "room") {
       const old = selected;
       const talked = !!cloudLobby && messages.some(row => row.mine) && messages.some(row => !row.mine);
@@ -393,26 +392,24 @@ const privateLive = (() => {
     catalog = [];
     page = null;
     hoverReset();
-    if (origin === "thread") showGroup(false);
-    else if (origin === "home") returnHome();
-    else toList();
+    if (destination === "thread") showGroup(false);
+    else if (destination === "home") returnHome();
+    else {
+      activeBoard = board;
+      toList();
+    }
     syncPin();
     const dest =
-      origin === "thread"
+      destination === "thread"
         ? $(".liveLink", body)
-        : origin === "home"
-          ? landing
-          : initialRect === pin
-            ? boardLiveLink
-            : initialRect;
+        : destination === "home" ? landing : boardLiveLink;
     if (dest && dest.isConnected) {
-      if (document.activeElement === liveBack || document.activeElement === document.body)
+      if ([liveBack, postsButton, document.body].includes(document.activeElement))
         dest.focus({ preventScroll: true });
-      travel(dest, from, 560);
+      if (dest !== landing) travel(dest, from, 560);
     }
     liveBack.removeAttribute("aria-label");
     board = null;
-    initialRect = null;
   }
 
   // A room has independent microphone, speaker and replay paths. Never use the
@@ -477,9 +474,13 @@ const privateLive = (() => {
     if (view === "lobby" && (mine || offers.length)) refreshOffers();
     if (!active()) return;
     $(".privateMode span").textContent = msg(cloudLobby && selected?.key ? "relayPrivate" : "privateLabel");
-    $(".back span").textContent = view === "room" ? msg("leave") : scopeLabel();
+    postsButton.hidden = view !== "lobby";
+    postsButton.textContent = msg("posts");
+    heading.setAttribute("aria-label", msg("browse"));
+    const returnLabel = origin === "thread" ? msg("discussion") : board === null ? msg("back") : boardName(board);
+    $(".back span").textContent = view === "room" ? msg("leave") : returnLabel;
     liveBack.setAttribute("aria-label", $(".back span").textContent);
-    lobby.setAttribute("aria-label", scopeLabel() + " Live");
+    lobby.setAttribute("aria-label", board === null ? "Live" : boardName(board) + " Live");
     for (const inv of invitations) {
       inv.item.title = inv.label.textContent = topicName(inv.entry);
       const caption = $(".startLive span", inv.item);
@@ -801,6 +802,8 @@ const privateLive = (() => {
   return {
     active,
     offersChanged: cloudLobby?.changed,
+    loadOffers: cloudLobby?.load,
+    landingOffers: () => offers.slice(0, 8).map(entry => ({ title: inviteTitle(entry) })),
     open,
     layout,
     syncPin,

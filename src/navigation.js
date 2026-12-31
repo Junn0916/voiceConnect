@@ -118,7 +118,7 @@ function navCopy() {
   personal.sync();
   followCopy();
   worldEchoes.present();
-  landing.setAttribute("aria-label", msg("topics"));
+  landing.setAttribute("aria-label", "Live");
   $(".create").textContent = "＋ " + msg("post");
   syncBoards();
   if (view === "home") note.textContent = forumSync?.message() ?? msg("localOnly");

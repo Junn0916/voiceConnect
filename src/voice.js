@@ -190,20 +190,17 @@
   const accents = ["#5478c8", "#537a92", "#7889c5", "#5987b1", "#657485", "#688bc3", "#566e91", "#779aac"];
   let echoes = [],
     outer = 0.125;
-  function makeEcho(parent, trackID, ix, k, badge = false) {
+  function makeEcho(parent, ix, k, badge = false) {
     const b = el(parent, "span", "echo");
     b.setAttribute("aria-hidden", "true");
     const track = el(b, "canvas"),
-      c = pixels(track, 59, 42, 3),
-      peaks = stats[trackID]?.[1];
+      c = pixels(track, 59, 42, 3);
     c.lineCap = "round";
     c.lineWidth = 2.65;
     c.strokeStyle = accents[(ix + k * 2) % accents.length];
     for (let i = 0; i < 13; i++) {
       const f = i / 12;
-      const a = peaks
-        ? (peaks.charCodeAt(floor(f * (peaks.length - 1))) - 65) / 25
-        : 0.52 + 0.41 * sin(i * 2.43 + ix) * cos(i * 1.2 + k);
+      const a = 0.52 + 0.41 * sin(i * 2.43 + ix) * cos(i * 1.2 + k);
       const len = 0.4 + pow(sin(PI * f), 0.74) * (a * 0.83 + 0.17) * 18;
       c.beginPath();
       c.moveTo(3 + i * 4.36, 21 - len);
@@ -217,11 +214,11 @@
     echoes = [];
     for (let k = 0; k < 12; k++) {
       const ix = (7 * k + 1) % cardNodes.length;
-      const b = makeEcho(deck, groups[ix]?.posts[0].id, ix, k, true);
+      const b = makeEcho(deck, ix, k, true);
       echoes.push({ el: b, index: ix });
     }
   }
-  // Replies travel clockwise on a deeper tilted orbit. Each follows its parent into the feed.
+  // Small waveform badges travel on a deeper tilted orbit.
   function haloOrbit(progress, collecting) {
     const total = narrow ? 9 : echoes.length;
     const speed = narrow ? 0.805 : 1;
@@ -267,17 +264,22 @@
   }
   function buildDeck() {
     deck.replaceChildren();
-    // A quiet board still has a landing animation. These cards are navigation,
-    // with no fabricated posts, listeners, timestamps or votes.
-    const filler = activeBoard === null ? sections.slice(0, max(0, 8 - groups.length)) : [];
-    const cards = groups.concat(filler.map((_, board) => ({ board, decoration: true })));
+    // Only real waiting invitations get a green dot. Fill quiet spots with board names.
+    const home = view === "home";
+    deck.setAttribute("aria-hidden", String(home));
+    const cards = home ? privateLive.landingOffers() : groups;
+    if (home) {
+      for (let board = 0; cards.length < 8 && board < sections.length; board++) cards.push({ board });
+    }
     cardNodes = cards.map((g, i) => {
-      if (g.decoration) {
+      if (home) {
         const item = el(deck, "span", "paper orbitBoard");
         item.setAttribute("aria-hidden", "true");
         const details = el(item, "span", "details");
-        const name = el(details, "span", "name", boardName(g.board));
-        name.prepend(icon("section" + g.board));
+        const name = el(details, "span", "name");
+        if (g.title) el(name, "i", "liveIcon");
+        else name.append(icon("section" + g.board));
+        el(name, "span", "", g.title || boardName(g.board));
         const bars = el(details, "span", "orbitBars");
         for (let j = 0; j < 28; j++) {
           const amp = (0.5 + 0.5 * sin(i + j * 1.65)) * (0.5 + 0.5 * cos(j * 0.45 - i));
@@ -290,10 +292,7 @@
         "paper",
         "",
         "",
-        () => {
-          if (view === "list") choose(i);
-          else if (view === "home") gather();
-        },
+        () => choose(i),
         g.sub + " · " + g.title,
       );
       item.disabled = view !== "list";
@@ -323,7 +322,7 @@
       });
       return { item, far, details, diagram };
     });
-    if (!groups.length) {
+    if (!home && !groups.length) {
       const empty = button(deck, "emptyFeed", "", "", () => edit(-1));
       el(empty, "span", "emptyMic").append(icon("mic"));
       const copy = el(empty, "span", "emptyCopy");
@@ -331,7 +330,7 @@
       el(copy, "span", "", msg("titleHint"));
       empty.append(icon("next"));
     }
-    if (activeBoard === null) buildEchoes();
+    if (home) buildEchoes();
     else echoes = [];
     setDeckDetails();
   }
@@ -508,47 +507,18 @@
     flightStart = now();
     flyFrom = flat;
     flightDuration = 1.63;
-    setDeckDetails();
+    buildDeck();
+    privateLive.loadOffers?.();
+    forumSync?.resume();
     note.textContent = forumSync?.message() ?? msg("localOnly");
     measure();
-  }
-  function gather() {
-    if (view !== "home") return;
-    halt();
-    view = "list";
-    forumSync?.resume();
-    flightStart = now();
-    flyFrom = flat;
-    flightDuration = 2.14;
-    landing.hidden = true;
-    header.hidden = back.hidden = target.hidden = false;
-    aside.hidden = true;
-    pane.hidden = true;
-    syncBoards();
-    measure();
-    enter(header, -7, 1210, 390);
-    enter(back, 0, 920, 410);
-
-    if (!personalBudget.hidden) enter(personalBudget, 5, 1440, 365);
-    if (!reduce.matches && !personalBudget.hidden)
-      $(".meter", personalBudget).animate(
-        [
-          { clipPath: "inset(0 100% 0 0 round 8px)", opacity: 0 },
-          { clipPath: "inset(0 0 0 0 round 8px)", opacity: 1 },
-        ],
-        { duration: 620, delay: 1420, fill: "backwards", easing: "cubic-bezier(.2,.8,.25,1)" },
-      );
-
-    pulse(70);
   }
   function toList() {
     halt();
     selectedTopic = null;
     view = "list";
-    if (forum) {
-      updateFeed();
-      forumSync.schedule();
-    }
+    updateFeed();
+    forumSync?.schedule();
     flat = flyFrom = 1;
     flightStart = -20;
     header.hidden = deck.hidden = false;
@@ -558,7 +528,6 @@
     back.hidden = false;
     pane.hidden = landing.hidden = true;
     syncBoards();
-    setDeckDetails();
     enter(header, 6);
     enter(deck, 10);
     measure();
@@ -1407,11 +1376,11 @@
     body.replaceChildren();
     const bar = el(body, "div", "bar"),
       tabs = el(bar, "div", "tabs");
-    el(tabs, "span", "threadLabel", msg("discussion"));
     if (current().board != null) {
       const link = button(tabs, "liveLink", "", "Live", () => privateLive.open(link, current().board));
       link.prepend(el(link, "i", "liveIcon"));
     }
+    el(tabs, "span", "threadLabel", msg("discussion"));
     el(bar, "div", "subtle", current().sub + " · " + age(current().posts[0]));
     el(body, "h2", "", current().title);
     note.textContent = forumSync?.message() ?? msg("localOnly");
@@ -1662,7 +1631,7 @@
     else if (view === "editor" && back.dataset.return === "thread") showGroup(false);
     else if (view !== "home") toList();
   }
-  landing.addEventListener("click", gather);
+  landing.addEventListener("click", () => privateLive.open(landing, null));
   $(".back").addEventListener("click", previous);
   target.addEventListener("click", () => {
     if (view === "list") openBoard(null);
