@@ -8,8 +8,6 @@ import { WebSocketServer, WebSocket } from "ws";
 const sections = JSON.parse(readFileSync(new URL("./src/sections.json", import.meta.url), "utf8"));
 const sampleRoom = new RegExp("^b(?:" + sections.map((_, id) => id).join("|") + ")-[0-9]{1,4}$");
 export function createVoiceServer(indexFile = new URL("./index.html", import.meta.url)) {
-  const configured = Number(process.env.VC_SHARED_REMAINING ?? 200);
-  const balance = Number.isFinite(configured) && configured >= 0 && configured <= 200 ? configured : 200;
   const queue = new Map();
   const sockets = new WebSocketServer({ noServer: true, perMessageDeflate: false, maxPayload: 65536 });
   const allowed = (req) =>
@@ -27,7 +25,7 @@ export function createVoiceServer(indexFile = new URL("./index.html", import.met
     if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html")) {
       const doc = readFileSync(indexFile, "utf8").replace(
         "<html lang=",
-        '<html data-local-pairs="true" data-shared-credit="' + balance + '" lang=',
+        '<html data-local-pairs="true" lang=',
       );
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
       res.end(doc);

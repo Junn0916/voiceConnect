@@ -95,9 +95,9 @@
   border: none;
   display: block;
   width: 100%;
-  height: 46px;
+  height: 82px;
   background: white;
-  margin: 0 0 10px;
+  margin: 0;
 }
 #sonora-paper .directSetup .dialogError {
   margin: 8px 0;
@@ -274,4 +274,36 @@
   #sonora-paper .world.showsUsage[data-view="thread"] .thread {
     top: 267px;
   }
+}
+
+#sonora-paper .keyPrivacy {
+  color: #5b6471;
+  font: 400 12px/1.5 var(--type);
+  margin: 0 0 14px;
+}
+#sonora-paper .keyChecks {
+  margin-top: 14px;
+}
+#sonora-paper .guideDisclosure {
+  font-weight: 400;
+  min-width: 0;
+}
+#sonora-paper .guideDisclosure summary {
+  padding-block: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+#sonora-paper .guideDisclosure .keyGuideActions {
+  margin-bottom: 8px;
+}
+#sonora-paper .personalDialog .directSubmit:disabled {
+  opacity: 1;
+}
+#sonora-paper .personalDialog .apiProvider {
+  flex-flow: row wrap;
+  column-gap: 8px;
+  margin-bottom: 9px;
+}
+#sonora-paper .dayChoices .money {
+  overflow-wrap: anywhere;
 }

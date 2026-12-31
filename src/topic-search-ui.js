@@ -1,12 +1,6 @@
 const topicSearch = (() => {
   const panel = $(".topicSearch", header);
-  const findTopics = createTopicSearch(
-    topicMeta,
-    translations,
-    catalogFor(null),
-    searchIndex,
-    liveContent.zh,
-  );
+  const findTopics = createTopicSearch(catalogFor(null), searchIndex, boardLabels);
   const { searchBox, clearKey, countLabel, resultList, resetSearch, syncQuery } = bindSearchBox(
     panel,
     () => view === "list",

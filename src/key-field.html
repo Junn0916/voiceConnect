@@ -6,84 +6,122 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src https://api.openai.com/v1/realtime/translations/client_secrets; script-src 'nonce-__NONCE__'; style-src 'nonce-__NONCE__'">
   <style nonce="__NONCE__">
     * {box-sizing:border-box}
-    body {margin:0;padding:2px;background:white}
-    input {width:100%;height:42px;padding:0 13px;border:1px solid #d9dee6;border-radius:12px;color:#222831;background:white;font:16px system-ui,sans-serif;letter-spacing:.09em}
-    input:focus {outline:2px solid #88ace478;outline-offset:-1px}
-    input::placeholder {font-size:13px;color:#7d8695;letter-spacing:0}
-    input:disabled {background:#f4f6fa}
+    body {margin:0;padding:2px;background:white;font:13px system-ui,sans-serif}
+    .key {width:100%;height:43px;padding:0 13px;border:1px solid #d9dee6;border-radius:12px;color:#222831;background:white;font:16px system-ui,sans-serif;letter-spacing:.09em}
+    .key:focus {outline:2px solid #88ace478;outline-offset:-1px}
+    .key::placeholder {font-size:13px;color:#687282;letter-spacing:0}
+    .key:disabled {background:#f4f6fa}
+    label {display:inline-flex;position:relative;align-items:center;max-width:100%;height:34px;gap:6px;color:#344d72;cursor:pointer;font-size:12px}
+    label:hover {color:#1454b0}
+    label:focus-within {outline:2px solid #88ace4;border-radius:6px}
+    label:has(input:disabled) {opacity:.55;pointer-events:none}
+    svg {flex:none;width:15px;height:15px}
+    span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    input[type=file] {position:absolute;opacity:0;width:1px;height:1px;left:0}
   </style>
 </head>
 <body>
-  <input type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+  <input class="key" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
          maxlength="2050" data-1p-ignore="true" data-lpignore="true" disabled>
+  <label>
+    <input type="file" accept=".key,.txt,text/plain" autocomplete="off" disabled>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+    <span></span>
+  </label>
   <script nonce="__NONCE__">
-    // Opaque-origin frame. Never send the project key to the embedding document.
-    const field = document.querySelector("input");
+    // This frame has an opaque origin. The file, its name and the project key never cross the port.
+    const field = document.querySelector(".key");
+    const picker = document.querySelector("input[type=file]");
     const endpoint = "https://api.openai.com/v1/realtime/translations/client_secrets";
     const validProject = value => /^sk-proj-[A-Za-z0-9_-]{24,512}$/.test(value);
     const validGrant = value => /^ek_[A-Za-z0-9._-]{6,2045}$/.test(value);
-    let channel, pending, stale;
+    let channel, pending, stale, revision = 0;
     function clear() {
-      field.value = "";
+      revision++;
+      field.value = picker.value = "";
       clearTimeout(stale);
     }
-    function dispose(){
+    function lock(value) { field.disabled = picker.disabled = value; }
+    function dispose() {
       clear();
-      field.disabled = true;
+      lock(true);
       pending?.abort();
       channel?.close();
     }
-    window.addEventListener("pagehide",dispose);
-    window.addEventListener("message",function init(event) {
-      if(event.source !== parent || channel || !event.ports[0])return;
+    function check() {
+      revision++;
+      clearTimeout(stale);
+      const value = field.value.trim();
+      channel.postMessage(!value ? "empty" : validProject(value) || validGrant(value) ? "ready" : "format");
+      stale = setTimeout(() => { clear(); channel.postMessage("empty"); }, 120000);
+    }
+    window.addEventListener("pagehide", dispose);
+    window.addEventListener("message", function init(event) {
+      if (event.source !== parent || channel || !event.ports[0]) return;
       channel = event.ports[0];
-      const {label,language,minutes} = event.data;
-      if(minutes!==120 || !/^[a-z]{2}$/.test(language))return dispose();
-      field.placeholder = label;
-      field.setAttribute("aria-label",label);
-      field.disabled = false;
-      field.addEventListener("input",()=>{
-        clearTimeout(stale);
-        const value = field.value.trim();
-        channel.postMessage(!value ? "empty" : validProject(value)||validGrant(value) ? "ready" : "format");
-        stale = setTimeout(()=>{clear();channel.postMessage("empty")},120000);
+      const {label, fileLabel, language, minutes} = event.data;
+      if (minutes !== 120 || !/^[a-z]{2}$/.test(language)) return dispose();
+      document.documentElement.lang = language;
+      field.placeholder = "sk-proj-…   /   ek_…";
+      field.setAttribute("aria-label", label);
+      document.querySelector("label span").textContent = fileLabel + " (.txt / .key)";
+      lock(false);
+      field.addEventListener("input", check);
+      picker.addEventListener("change", async () => {
+        const file = picker.files?.[0];
+        if (!file || picker.disabled) return;
+        clear();
+        const version = revision;
+        channel.postMessage("empty");
+        try {
+          if (!/\.(txt|key)$/i.test(file.name) || !file.size || file.size > 4096) throw Error();
+          const text = (await file.text()).trim();
+          if (version !== revision || field.disabled) return;
+          if (!validProject(text) && !validGrant(text)) throw Error();
+          field.value = text;
+          check();
+        } catch {
+          if (version === revision) channel.postMessage("invalidFile");
+        }
       });
-      channel.onmessage = async ({data})=>{
-        if(data==="dispose")return dispose();
-        if(data!=="authorize" || field.disabled || pending)return;
+      channel.onmessage = async ({data}) => {
+        if (data === "dispose") return dispose();
+        if (data === "reset" && !pending) { clear(); lock(false); return; }
+        if (data !== "authorize" || field.disabled || pending) return;
         let key = field.value.trim();
         clear();
-        field.disabled = true;
+        lock(true);
         const until = Math.floor(Date.now()/1000) + minutes*60;
-        if(validGrant(key)){
-          channel.postMessage({value:key,expires:until});
-          key="";
+        if (validGrant(key)) {
+          channel.postMessage({value:key, expires:until});
+          key = "";
           return;
         }
         const controller = pending = new AbortController();
-        const timeout = setTimeout(()=>controller.abort(),12000);
-        try{
-          if(!validProject(key))throw Error();
-          const request=fetch(endpoint,{
-            method:"POST",cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer",redirect:"error",
+        const timeout = setTimeout(() => controller.abort(), 12000);
+        try {
+          if (!validProject(key)) throw Error();
+          const request = fetch(endpoint, {
+            method:"POST", cache:"no-store", credentials:"omit", referrerPolicy:"no-referrer", redirect:"error",
             signal:controller.signal,
-            headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},
+            headers:{"Content-Type":"application/json", Authorization:"Bearer "+key},
             body:JSON.stringify({expires_after:{anchor:"created_at",seconds:minutes*60},
               session:{model:"gpt-realtime-translate",audio:{output:{language}}}})
           });
-          key="";
-          const response=await request;
-          if(!response.ok)throw Error();
-          const result=await response.json();
-          if(!validGrant(result.value)||!Number.isSafeInteger(result.expires_at)||result.expires_at*1000<=Date.now())throw Error();
+          key = "";
+          const response = await request;
+          if (!response.ok) throw Error();
+          const result = await response.json();
+          if (!validGrant(result.value) || !Number.isSafeInteger(result.expires_at) ||
+              result.expires_at * 1000 <= Date.now()) throw Error();
           channel.postMessage({value:result.value,expires:Math.min(result.expires_at,until)});
-        }catch{
-          field.disabled=false;
+        } catch {
+          lock(false);
           channel.postMessage("failed");
-        }finally{
-          key="";
+        } finally {
+          key = "";
           clearTimeout(timeout);
-          pending=null;
+          pending = null;
         }
       };
     });

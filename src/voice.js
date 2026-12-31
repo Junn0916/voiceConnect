@@ -24,9 +24,7 @@
   }) : null;
   const forum = backend ? createForum(backend) : null;
   let publishing = false;
-  const packs = __SAMPLES__,
-    profiles = __STATS__,
-    translations = __LINES__;
+  const boardLabels = __BOARD_LABELS__;
   const languages = __LANGS__,
     copy = __COPY__,
     langKeys = Object.keys(languages);
@@ -44,10 +42,9 @@
   const preferredLanguages = () => [...(navigator.languages || []), navigator.language];
   let locale = listenerLocale(langKeys, preference, preferredLanguages());
   const msg = (id, count = "") => copy[id][langKeys.indexOf(locale)].replace("{n}", String(count));
-  const lines = translations[locale],
-    stats = { ...profiles };
+  const stats = Object.create(null);
   const age = (p) => {
-    if (!p.createdAt) return p.mine ? msg("justNow") : msg("minutes", p.minutes);
+    if (!p.createdAt) return msg("justNow");
     const elapsed = Date.now() - Date.parse(p.createdAt);
     if (elapsed < 60000) return msg("justNow");
     if (elapsed < 3600000) return msg("minutes", Math.floor(elapsed / 60000));
@@ -134,27 +131,7 @@
     ctx.clearRect(0, 0, x, y);
     return ctx;
   }
-  const allGroups = lines.map((a, i) => ({
-    example: i,
-    sub: a[0],
-    title: a[1],
-    board: topicMeta[i].board,
-    audio: topicMeta[i].audio,
-    posts: a.slice(2).map((txt, j) => ({
-      txt,
-      id: i + "-" + j,
-      score: j
-        ? Math.min([18, 9, 4, 2][j - 1] || 1, Math.floor(topicMeta[i].score * 0.5))
-        : topicMeta[i].score,
-      minutes: Math.max(1, topicMeta[i].minutes - j * 9),
-      original: translations[topicMeta[i].audio][i][j + 2],
-      owner: j === 0 || j === 2,
-      vote: 0,
-      parent: [-1, 0, 1, 2, 0][j],
-      fold: false,
-      caption: null,
-    })),
-  }));
+  const allGroups = [];
   let activeBoard = null,
     groups = [];
   let group = 0,
@@ -218,13 +195,15 @@
     b.setAttribute("aria-hidden", "true");
     const track = el(b, "canvas"),
       c = pixels(track, 59, 42, 3),
-      peaks = stats[trackID][1];
+      peaks = stats[trackID]?.[1];
     c.lineCap = "round";
     c.lineWidth = 2.65;
     c.strokeStyle = accents[(ix + k * 2) % accents.length];
     for (let i = 0; i < 13; i++) {
       const f = i / 12;
-      const a = (peaks.charCodeAt(floor(f * (peaks.length - 1))) - 65) / 25;
+      const a = peaks
+        ? (peaks.charCodeAt(floor(f * (peaks.length - 1))) - 65) / 25
+        : 0.52 + 0.41 * sin(i * 2.43 + ix) * cos(i * 1.2 + k);
       const len = 0.4 + pow(sin(PI * f), 0.74) * (a * 0.83 + 0.17) * 18;
       c.beginPath();
       c.moveTo(3 + i * 4.36, 21 - len);
@@ -237,10 +216,8 @@
   function buildEchoes() {
     echoes = [];
     for (let k = 0; k < 12; k++) {
-      const ix = (7 * k + 1) % groups.length;
-      const g = groups[ix],
-        j = g.posts.length > 1 ? 1 + (k % (g.posts.length - 1)) : 0;
-      const b = makeEcho(deck, g.posts[j].id, ix, k, true);
+      const ix = (7 * k + 1) % cardNodes.length;
+      const b = makeEcho(deck, groups[ix]?.posts[0].id, ix, k, true);
       echoes.push({ el: b, index: ix });
     }
   }
@@ -290,7 +267,24 @@
   }
   function buildDeck() {
     deck.replaceChildren();
-    cardNodes = groups.map((g, i) => {
+    // A quiet board still has a landing animation. These cards are navigation,
+    // with no fabricated posts, listeners, timestamps or votes.
+    const filler = activeBoard === null ? sections.slice(0, max(0, 8 - groups.length)) : [];
+    const cards = groups.concat(filler.map((_, board) => ({ board, decoration: true })));
+    cardNodes = cards.map((g, i) => {
+      if (g.decoration) {
+        const item = el(deck, "span", "paper orbitBoard");
+        item.setAttribute("aria-hidden", "true");
+        const details = el(item, "span", "details");
+        const name = el(details, "span", "name", boardName(g.board));
+        name.prepend(icon("section" + g.board));
+        const bars = el(details, "span", "orbitBars");
+        for (let j = 0; j < 28; j++) {
+          const amp = (0.5 + 0.5 * sin(i + j * 1.65)) * (0.5 + 0.5 * cos(j * 0.45 - i));
+          el(bars, "i").style.height = 3 + 14 * amp + "px";
+        }
+        return { item, decoration: true };
+      }
       const item = button(
         deck,
         "paper",
@@ -329,12 +323,21 @@
       });
       return { item, far, details, diagram };
     });
+    if (!groups.length) {
+      const empty = button(deck, "emptyFeed", "", "", () => edit(-1));
+      el(empty, "span", "emptyMic").append(icon("mic"));
+      const copy = el(empty, "span", "emptyCopy");
+      el(copy, "strong", "", msg("firstPost"));
+      el(copy, "span", "", msg("titleHint"));
+      empty.append(icon("next"));
+    }
     if (activeBoard === null) buildEchoes();
     else echoes = [];
     setDeckDetails();
   }
   function setDeckDetails() {
     cardNodes.forEach(({ far }, i) => {
+      if (!far) return;
       const a = groups[i],
         post = a.posts[0];
       far.replaceChildren();
@@ -358,27 +361,31 @@
     w = scene.clientWidth;
     if (!w) return;
     narrow = w <= 595;
+    if (followView && followView !== view) hideInvite();
+    const chromeHeight = $(".navigation").offsetHeight + followMoment.offsetHeight;
     const stageHeight = narrow ? clamp(1.4 * w, 575, 650) : clamp(w * 0.7, 650, 820);
     baseHeight = localMode
       ? clamp(
-          window.innerHeight - $(".navigation").offsetHeight,
+          window.innerHeight - chromeHeight,
           narrow ? 575 : 610,
           Math.max(stageHeight, w < 750 ? 820 : 980),
         )
       : stageHeight;
     if (privateLive.active() && localMode)
-      baseHeight = Math.max(478, window.innerHeight - $(".navigation").offsetHeight);
+      baseHeight = Math.max(478, window.innerHeight - chromeHeight);
     rowW = narrow ? w * 0.902 : min(w * (w < 755 ? 0.519 : 0.493), 510);
     rowH = narrow ? 69 : clamp(0.067 * w, 68, 74);
     rowGap = narrow ? 8 : clamp(0.01 * w, 8, 12);
     rowX = narrow ? (w - rowW) / 2 : w - rowW - w * (w < 755 ? 0.044 : 0.067);
-    listH = groups.length * (rowH + rowGap) - rowGap;
+    listH = groups.length ? groups.length * (rowH + rowGap) - rowGap : 104;
     // Keep the input at the same position as results change.
     const toolbarHeight = 110;
     const toolbarTop = narrow
-      ? 347 + (personalBudget.hidden ? 0 : 43)
-      : max(18, (baseHeight - min(8, groups.length) * (rowH + rowGap) + rowGap - toolbarHeight) / 2);
+      ? 313 + (personalBudget.hidden ? 0 : 43)
+      : max(18, (baseHeight - clamp(groups.length, 2, 8) * (rowH + rowGap) + rowGap - toolbarHeight) / 2);
     listStart = toolbarTop + toolbarHeight;
+    const empty = $(".emptyFeed", deck);
+    if (empty) empty.style.cssText = "top:" + listStart + "px;width:" + rowW + "px;left:" + rowX + "px";
     header.style.cssText = "top:" + toolbarTop + "px;width:" + rowW + "px;left:" + rowX + "px";
     header.style.setProperty("--results-height", clamp(baseHeight - listStart - 35, 255, 462) + "px");
     sky.style.height = baseHeight + "px";
@@ -436,9 +443,19 @@
     const rx = w * (narrow ? 0.335 : 0.303),
       ry = baseHeight * (narrow ? 0.385 : 0.392);
     const homeX = w * 0.5;
+    const empty = $(".emptyFeed", deck);
+    if (empty) {
+      empty.hidden = !collecting || flat < 0.77;
+      empty.disabled = flat < 0.96;
+      empty.style.opacity = String(E((flat - 0.77) / 0.23));
+    }
     const orbitCount = min(cardNodes.length, w <= 450 ? 5 : narrow ? 6 : w < 790 ? 7 : 8);
     for (let i = 0; i < cardNodes.length; i++) {
-      const { item, far } = cardNodes[i];
+      const { item, far, decoration } = cardNodes[i];
+      if (decoration) {
+        item.hidden = flat >= 0.997;
+        if (item.hidden) continue;
+      }
       const angle = spin + (TAU * i) / orbitCount,
         z = sin(angle),
         dx = cos(angle);
@@ -452,7 +469,7 @@
       const x0 = homeX + rx * dx - 0.026 * w * z + px * (5 + z * 3),
         y0 = baseHeight * 0.473 + ry * z - dx * baseHeight * (narrow ? 0.036 : 0.058) + py * (5 + dx * 3);
       const x1 = rowX + rowW * 0.5,
-        y1 = listStart + (rowH + rowGap) * i + rowH * 0.5;
+        y1 = listStart + (rowH + rowGap) * (decoration ? max(0, groups.length - 1) : i) + rowH * 0.5;
       const x = mix(x0, x1, f) - mid * z * w * (narrow ? 0.049 : 0.075);
       const y = mix(y0, y1, f) + mid * (dx * baseHeight * 0.105 + ((i % 3) - 1) * 17);
       const open = E((f - 0.35) / 0.65),
@@ -471,6 +488,10 @@
       );
       item.style.setProperty("--reserve", (narrow ? 86 : w < 735 ? 94 : 114) * E((f - 0.74) / 0.26) + "px");
       item.style.setProperty("--sub-size", mix(10.65, 11.5, open).toFixed(2) + "px");
+      if (decoration) {
+        item.style.opacity = String(vis * (1 - E((f - 0.32) / 0.51)));
+        continue;
+      }
       far.style.opacity = String(E((f - 0.8) / 0.19));
       item.disabled = f < 0.945 || !collecting;
       item.style.pointerEvents = item.disabled ? "none" : "auto";
@@ -488,7 +509,7 @@
     flyFrom = flat;
     flightDuration = 1.63;
     setDeckDetails();
-    note.textContent = forumSync?.message() ?? msg("demo");
+    note.textContent = forumSync?.message() ?? msg("localOnly");
     measure();
   }
   function gather() {
@@ -508,10 +529,9 @@
     enter(header, -7, 1210, 390);
     enter(back, 0, 920, 410);
 
-    enter($(".budgetLabel", budget), 6, 1380, 390);
     if (!personalBudget.hidden) enter(personalBudget, 5, 1440, 365);
-    if (!reduce.matches)
-      $(".meter", budget).animate(
+    if (!reduce.matches && !personalBudget.hidden)
+      $(".meter", personalBudget).animate(
         [
           { clipPath: "inset(0 100% 0 0 round 8px)", opacity: 0 },
           { clipPath: "inset(0 0 0 0 round 8px)", opacity: 1 },
@@ -604,18 +624,11 @@
     if (files.has(id)) return files.get(id);
     const memoKey = id;
     if (memo.has(memoKey)) return memo.get(memoKey);
-    if (forum && !Object.hasOwn(packs, id)) {
-      const clip = await forum.download(id);
-      const buffer = await context().decodeAudioData(await clip.arrayBuffer());
-      memo.set(id, buffer);
-      return buffer;
-    }
-    let raw = atob(packs[id]),
-      bytes = new Uint8Array(raw.length);
-    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-    let b = await context().decodeAudioData(bytes.buffer);
-    memo.set(memoKey, b);
-    return b;
+    if (!forum) throw Error("Recording unavailable");
+    const clip = await forum.download(id);
+    const buffer = await context().decodeAudioData(await clip.arrayBuffer());
+    memo.set(id, buffer);
+    return buffer;
   }
   function startFlow(row) {
     if (row && row.isConnected)
@@ -707,8 +720,9 @@
         };
         node.start(0, position);
       } else {
-        audioAt = now() - offset;
-        note.textContent = msg("muted");
+        note.textContent = msg("playbackFailed");
+        finished();
+        return;
       }
       playing = true;
       updatePlayers();
@@ -1292,35 +1306,10 @@
     cv.setAttribute("aria-hidden", "true");
     const stamp = el(r, "time", "", timeLabel(stats[p.id][0]));
     panelBars.push({ cv, id: p.id, label: stamp, btn: b, line });
-    const translated = !!p.txt && current().audio !== locale;
-    const cap = el(line, "div", "caption");
-    const words = el(cap, "span", "", p.txt);
-    if (translated) {
-      let original = false;
-      const flip = button(cap, "flipText", "", msg("original"), () => {
-        original = !original;
-        words.textContent = original ? p.original : p.txt;
-        words.lang = languages[original ? current().audio : locale].tag;
-        flip.textContent = msg(original ? "translation" : "original");
-        fitHeight();
-      });
-    }
-    cap.hidden = !(p.caption ?? (translated && index === 0));
     const tools = el(line, "div", "tools");
     voteBar(tools, p);
     button(tools, "tiny", "reply", msg("reply"), () => edit(index));
     personal.addTranslation(tools, line, p);
-    if (p.txt) {
-      const cc = button(tools, "tiny", "cc", msg("captions"), () => {
-        p.caption = cap.hidden;
-        cap.hidden = !p.caption;
-        cc.classList.toggle("on", !cap.hidden);
-        cc.setAttribute("aria-pressed", String(!cap.hidden));
-        fitHeight();
-      });
-      cc.classList.toggle("on", !cap.hidden);
-      cc.setAttribute("aria-pressed", String(!cap.hidden));
-    }
     if (index === 0 && current().posts.length > 1) {
       const roots = current().posts.filter((p) => p.parent === 0);
       const more = button(
@@ -1425,7 +1414,7 @@
     }
     el(bar, "div", "subtle", current().sub + " · " + age(current().posts[0]));
     el(body, "h2", "", current().title);
-    note.textContent = forumSync?.message() ?? msg("session");
+    note.textContent = forumSync?.message() ?? msg("localOnly");
     forumSync?.resume();
     showDiscussion(play);
     if (narrow) scene.style.height = "auto";
@@ -1609,13 +1598,11 @@
         cloud: !!forum,
         createdAt: new Date().toISOString(),
         parent,
-        txt: "",
         mine: true,
         owner: creation || !!current()?.posts[0].mine,
         vote: 0,
-        score: 1,
+        score: 0,
         fold: false,
-        caption: null,
       };
       if (creation) {
         allGroups.unshift({
@@ -1633,6 +1620,7 @@
         current().posts[parent].fold = false;
         showGroup(false);
       }
+      if (forum) inviteAfterUse();
     });
     const cancelButton = button(foot, "tiny", "", "", cancel);
     refreshEditor = () => {
@@ -1713,7 +1701,6 @@
       seqRun = false;
       const playAll = $("[data-seq]");
       if (playAll) titleBtn(playAll, "play", msg("playAll"));
-      privateLive.suspend();
       if (refreshEditor) refreshEditor();
     } else pulse(32);
   });
@@ -1732,11 +1719,5 @@
   measure();
   pulse(90);
   forumSync?.start();
-  if (localMode && location.hash === "#personal-api") openPanel("personal");
-  if (globalThis.Tweak) {
-    const tr = new Tweak({ container: root, onChange: () => pulse(25) });
-    tr.addSlider(cfg, "turn", { label: msg("speed"), min: 0.15, max: 1.72, step: 0.05 });
-    tr.addSlider(cfg, "dispersion", { label: msg("spread"), min: 0.3, max: 1.8, step: 0.05 });
-    tr.addSlider(cfg, "pace", { label: msg("flow"), min: 0.3, max: 1.8, step: 0.05 });
-  }
+  if (localMode && location.hash === "#personal-api") openPanel();
 })();

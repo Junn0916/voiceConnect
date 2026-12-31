@@ -30,71 +30,33 @@ if (
 )
   throw Error("Invalid section metadata");
 
-const roomData = data("src", "live-content.json");
-const movies = roomData.zh.movies;
-for (const lang of keys) {
-  const pack = roomData[lang];
-  if (
-    pack?.movies.length !== movies.length ||
-    pack.movies.some((r, i) => r.length < 3 || r.length !== movies[i].length || r.some((t) => !t)) ||
-    pack.extras.length !== extraCount ||
-    pack.extras.some((row) => row.length !== 3 || row.some((text) => !text)) ||
-    pack.subjects.length !== topics.filter((t) => t.board !== 1).length
-  )
-    throw Error("Incomplete Live locale " + lang);
-}
-const content = {},
-  waveforms = {};
+// Only localised board names and topic titles belong in the public bundle.
+// Old synthetic recordings, posts and replies stay out of the shipped site.
+const library = data("src", "live-content.json");
+const roomData = {}, boardLabels = {};
 for (const [key, row] of Object.entries(copy)) {
   if (keys.length !== row.length || row.some((v) => !v)) throw Error("Missing translation in " + key);
 }
 for (const lang of keys) {
-  const suffix = lang === "zh" ? "" : "." + lang;
-  content[lang] = data("src", "threads" + suffix + ".json");
-  if (content[lang].length !== topics.length) throw new Error("Missing topic in " + lang);
-  if (
-    content[lang].length !== content.zh.length ||
-    content[lang].some((rows, i) => rows.length !== content.zh[i].length)
-  )
-    throw Error("Mismatched message counts in " + lang);
-}
-const tracks = topics.flatMap(({ audio }, index) =>
-  content.zh[index].slice(2).map((_, part) => ({ audio, id: index + "-" + part })),
-);
-for (const [prefix, rows] of [
-  ["movie", movies],
-  ["extra", roomData.zh.extras],
-]) {
-  rows.forEach((row, i) =>
-    row.slice(1).forEach((_, part) => tracks.push({ audio: "live", id: prefix + "-" + i + "-" + part })),
-  );
-}
-for (const audio of new Set(tracks.map((t) => t.audio))) {
-  Object.assign(waveforms, data("assets", "voices", audio === "zh" ? "" : audio, "selected.json"));
-}
-function packageClips(inBrowser) {
-  const media = {};
-  for (const { id, audio } of tracks) {
-    const dir = inBrowser
-      ? join(root, "assets", "voices", audio === "zh" ? "" : audio)
-      : join(process.env.VC_PREVIEW, audio);
-    if (!waveforms[id]?.[0]) throw Error("Missing audio " + id);
-    media[id] = read(join(dir, id + (inBrowser ? ".mp3" : ".ogg"))).toString("base64");
-  }
-  return media;
+  const rows = data("src", "threads" + (lang === "zh" ? "" : "." + lang) + ".json");
+  boardLabels[lang] = sections.map((_, id) => rows[topics.findIndex(t => t.board === id)][0]);
+  const { subjects, movies, extras } = library[lang];
+  if (movies.length !== library.zh.movies.length || extras.length !== extraCount ||
+      subjects.length !== topics.filter(t => t.board !== 1).length) throw Error("Invalid titles " + lang);
+  roomData[lang] = {
+    subjects, movies: movies.map(([title]) => title), extras: extras.map(([title]) => title),
+  };
 }
 function layout(inBrowser) {
   const variables = {
     LOCAL: inBrowser,
     CAPTURE: load("src", "capture-worklet.js"),
-    META: topics,
+    META: topics.map(({ board }) => ({ board })),
     SECTIONS: sections,
     LIVE_CONTENT: roomData,
     LANGS: languages,
     COPY: copy,
-    LINES: content,
-    STATS: waveforms,
-    SAMPLES: packageClips(inBrowser),
+    BOARD_LABELS: boardLabels,
   };
   const js = load("src", "voice.js")
     .replace("__FORUM_CONFIG__", () => JSON.stringify(forumConfig))
@@ -128,7 +90,7 @@ function layout(inBrowser) {
     .replace("__KEY_FIELD__", () => JSON.stringify(load("src", "key-field.html")).replaceAll("<", "\\u003c"))
     .replace("__KEY_GUIDE__", () => load("src", "key-guide.js"))
     .replace("__LANGUAGE_MENU__", () => load("src", "language-menu.js"))
-    .replace(/__(LOCAL|META|SECTIONS|LANGS|COPY|LINES|STATS|SAMPLES|LIVE_CONTENT|CAPTURE)__/g, (_, k) =>
+    .replace(/__(LOCAL|META|SECTIONS|LANGS|COPY|BOARD_LABELS|LIVE_CONTENT|CAPTURE)__/g, (_, k) =>
       JSON.stringify(variables[k]).replaceAll("<", "\\u003c"),
     );
   const css =
@@ -168,7 +130,6 @@ const shell =
   '"><title>Sonora · 用声音去链接世界</title><style>html,body{margin:0;background:white;min-height:100%;overscroll-behavior:none}body{min-height:100svh;display:flex;justify-content:center}main{width:100%;max-width:1440px;margin:0 auto}button:not(:disabled),select{cursor:pointer}button:disabled{opacity:1}*{-webkit-tap-highlight-color:transparent}</style></head><body><main>';
 write(join(root, "index.html"), shell + layout(true) + "</main></body></html>");
 if (process.argv[2]) {
-  if (!process.env.VC_PREVIEW) throw Error("Set VC_PREVIEW to the folder of compressed sample voices.");
   const fragment = layout(false);
   if (Buffer.byteLength(fragment) > 1000000) throw Error("Conversation preview too large");
   write(process.argv[2], fragment);

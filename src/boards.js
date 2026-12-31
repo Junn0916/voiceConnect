@@ -1,7 +1,6 @@
 // Each board is keyed by topic metadata. Switching languages never changes board identity.
 const sections = __SECTIONS__;
 const boardIcons = sections.map((section) => section.icon);
-const boardStarts = sections.map((_, id) => topicMeta.findIndex((topic) => topic.board === id));
 const satellites = $(".boardOrbit");
 const boardButtons = boardIcons.map((d, id) => {
   const glyph = "section" + id;
@@ -10,15 +9,13 @@ const boardButtons = boardIcons.map((d, id) => {
   const label = el(b, "span", "boardName");
   return { b, label };
 });
-const boardName = (id, lang = locale) => translations[lang][boardStarts[id]][0];
+const boardName = (id, lang = locale) => boardLabels[lang][id];
 const labelForBoard = () => (activeBoard === null ? msg("topics") : boardName(activeBoard));
-const isFeatured = (g) => g.example === undefined || g.example === boardStarts[g.board];
 function updateFeed() {
-  groups = allGroups.filter((g) => (activeBoard === null ? isFeatured(g) : g.board === activeBoard));
+  groups = allGroups.filter((g) => activeBoard === null || g.board === activeBoard);
   if (activeBoard === null) {
-    // Keep user posts in insertion order, followed by one lead post per board.
-    const rank = (g) => (g.example === undefined ? Number.MAX_SAFE_INTEGER : topicMeta[g.example].score);
-    groups.sort((a, b) => rank(b) - rank(a));
+    const score = g => g.posts[0].score + g.posts[0].vote;
+    groups.sort((a, b) => score(b) - score(a));
   }
   group = 0;
   hovered = -1;
@@ -41,7 +38,7 @@ function syncBoards() {
     target.disabled = activeBoard === null;
     target.classList.toggle("toHot", !target.disabled);
     $(".hotReturn", target).textContent = msg("topics");
-    note.textContent = forumSync?.message() ?? msg("localDemo");
+    note.textContent = forumSync?.message() ?? msg("localOnly");
   }
 }
 function openBoard(id) {

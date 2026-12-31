@@ -9,8 +9,8 @@ function quotaTime(milliseconds) {
     .map((n) => String(n).padStart(2, "0"))
     .join(":");
 }
-function createUsageWindow({ storage, locks, now = Date.now }, demo) {
-  const name = "voiceconnect.audio-day.v1." + (demo ? "preview" : "personal");
+function createUsageWindow({ storage, locks, now = Date.now }) {
+  const name = "voiceconnect.audio-day.v1.personal";
   const exclusive = (callback) =>
     locks?.request ? locks.request(name, callback) : Promise.resolve().then(callback);
   function current() {

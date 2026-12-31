@@ -36,6 +36,11 @@ const client = {
         assert.equal(fields.includes("sonora_authors"), !!session);
         return this;
       },
+      eq(column, value) {
+        assert.equal(column, "seed");
+        assert.equal(value, false);
+        return this;
+      },
       gt(column, value) { this.after = value; return this; },
       order() { return this; },
       limit(count) {

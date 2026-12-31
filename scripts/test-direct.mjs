@@ -26,15 +26,14 @@ const { quotaTime, createUsageWindow, translationAllowance, translateRecording }
 );
 const allowed = () => true,
   rejected = () => false;
-const makeLedger = (demo) => createUsageWindow({ storage, locks, now: () => now }, demo);
+const makeLedger = () => createUsageWindow({ storage, locks, now: () => now });
 const mockGrant = () => ({ value: "ek_mock-only", expires: Math.floor((now + 2 * hour) / 1000) });
-const capture = async (hours, demo = false) =>
-  translationAllowance(makeLedger(demo), hours, demo ? null : mockGrant(), allowed);
+const capture = (hours) => translationAllowance(makeLedger(), hours, mockGrant(), allowed);
 assert.equal(quotaTime(24 * hour), "24:00:00");
 for (const hours of [1, 3, 6, 24]) {
   fields.clear();
   now = epoch;
-  const demo = await capture(hours, true);
+  await assert.rejects(translationAllowance(makeLedger(), hours, null, allowed));
   const real = await capture(hours);
   assert.equal(real.maximum, hours * hour);
   assert.equal(real.until, epoch + 24 * hour);
@@ -43,7 +42,7 @@ for (const hours of [1, 3, 6, 24]) {
   assert.equal(await real.reserve(90.01), false);
   assert.equal(await real.reserve(12.345), true);
   assert.equal(real.left, hours * hour - 12345);
-  assert.equal(demo.left, hours * hour);
+  assert.equal(fields.size, 1);
   assert.equal(
     [...fields.values()].some((x) => x.includes("ek_") || x.includes("sk-")),
     false,
@@ -60,18 +59,18 @@ for (const hours of [1, 3, 6, 24]) {
   assert.equal(nearEnd.end, epoch + 24 * hour);
   assert.equal(await nearEnd.reserve(1), false);
   now += 100;
-  assert.equal(makeLedger(false).current(), null);
+  assert.equal(makeLedger().current(), null);
   assert.equal((await capture(3)).left, 3 * hour);
 }
 fields.clear();
 now = epoch;
-assert.equal(await makeLedger(false).begin(0, allowed), null);
-assert.equal(await makeLedger(false).begin(6, rejected), null);
+assert.equal(await makeLedger().begin(0, allowed), null);
+assert.equal(await makeLedger().begin(6, rejected), null);
 await assert.rejects(
-  translationAllowance(makeLedger(false), 1, { value: fakeKey, expires: epoch / 1000 + 60 }, allowed),
+  translationAllowance(makeLedger(), 1, { value: fakeKey, expires: epoch / 1000 + 60 }, allowed),
 );
 await assert.rejects(
-  translationAllowance(makeLedger(false), 1, { ...mockGrant(), expires: epoch / 1000 }, allowed),
+  translationAllowance(makeLedger(), 1, { ...mockGrant(), expires: epoch / 1000 }, allowed),
 );
 assert.equal(fields.size, 0);
 const first = await capture(1),
@@ -79,7 +78,7 @@ const first = await capture(1),
 for (let i = 0; i < 39; i++) assert.ok(await first.reserve(90));
 const result = await Promise.all([first.reserve(90), second.reserve(90)]);
 assert.equal(result.filter(Boolean).length, 1);
-assert.equal(makeLedger(false).current().left, 0);
+assert.equal(makeLedger().current().left, 0);
 await assert.rejects(capture(1));
 fields.clear();
 const expired = await capture(6);
@@ -92,13 +91,14 @@ function isolated(exchanger) {
   const posted = [],
     listeners = {};
   const control = { disabled: true, setAttribute() {}, addEventListener: (id, cb) => (listeners[id] = cb) };
+  const picker = { disabled: true, addEventListener: (id, cb) => (listeners[id] = cb) };
   const channel = { postMessage: (data) => posted.push(data), close() {} };
   const parent = {};
   runInNewContext(frame, {
     Date: runtime.Date,
     parent,
     AbortController,
-    document: { querySelector: () => control },
+    document: { documentElement: {}, querySelector: q => q === "input[type=file]" ? picker : control },
     window: { addEventListener: (id, f) => (listeners[id] = f) },
     fetch: exchanger,
     setTimeout,
@@ -116,6 +116,11 @@ function isolated(exchanger) {
       control.value = value;
       listeners.input();
     },
+    importFile: async (name, text) => {
+      picker.files = [{ name, size: text.length, text: async () => text }];
+      await listeners.change();
+      assert.equal(picker.value, "");
+    },
     submit: () => channel.onmessage({ data: "authorize" }),
     close: () => channel.onmessage({ data: "dispose" }),
   };
@@ -127,7 +132,18 @@ const field = isolated(async (url, req) => {
 });
 field.fill("not-a-key");
 assert.equal(field.posted.at(-1), "format");
+for (const [name, text] of [
+  ["a.txt", fakeKey + "\\n" + fakeKey], [".env", fakeKey], ["b.txt", "x".repeat(4097)],
+  ["c.txt", "not a project key"], ["d.key", "sk-admin-" + "x".repeat(60)],
+]) {
+  await field.importFile(name, text);
+  assert.equal(field.posted.at(-1), "invalidFile");
+  assert.equal(field.control.value, "");
+}
 field.fill(fakeKey);
+assert.equal(field.posted.at(-1), "ready");
+await field.importFile("private.key", "\n" + fakeKey + "\n");
+assert.equal(field.control.value, fakeKey);
 assert.equal(field.posted.at(-1), "ready");
 assert.equal(attempts.length, 0);
 await field.submit();

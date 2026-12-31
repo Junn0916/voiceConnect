@@ -21,7 +21,7 @@ export function createForum(client) {
     for (;;) {
       const rows = unwrap(await client.from("sonora_posts")
         .select("position,id,parent_id,root_id,board,community,title,duration_ms,wave,created_at,seed,points,is_op" + mine)
-        .gt("position", after).order("position").limit(500));
+        .eq("seed", false).gt("position", after).order("position").limit(500));
       records.push(...rows);
       if (rows.length < 500) return records;
       after = rows.at(-1).position;

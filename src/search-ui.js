@@ -85,7 +85,12 @@ function fillSearchResult(row, board, name, hint, clip) {
   const body = el(row, "span", "resultCopy");
   el(body, "span", "resultName", name);
   el(body, "span", "resultHint", hint);
-  if (!clip) {
+  if (clip === undefined) {
+    const action = el(row, "span", "startLive");
+    action.append(icon("attach"));
+    el(action, "span", "", msg("newLive"));
+    row.setAttribute("aria-haspopup", "dialog");
+  } else if (clip === null) {
     const live = el(row, "span", "availableNow");
     el(live, "i", "liveIcon");
     el(live, "span", "", "Live");

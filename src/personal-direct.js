@@ -3,33 +3,11 @@ const keyFieldHTML = __KEY_FIELD__;
 let disconnectField = null,
   grantSession = null,
   clipController = null,
-  selectedHours = 1,
-  autoPreview = false;
-const localPairMode = canPair && location.hash === "#local-pairing";
-const securePage =
-  localMode &&
-  window.top === window &&
-  window.isSecureContext &&
-  (location.protocol === "https:" || ["127.0.0.1", "localhost"].includes(location.hostname));
-// Storage is optional for the offline preview. Paid use fails closed if it is unavailable.
-const demoMemory = new Map();
-function dailyLedger(demo) {
-  try {
-    if (localMode) {
-      const storage = window.localStorage;
-      return createUsageWindow({ storage, locks: navigator.locks }, demo);
-    }
-  } catch {}
-  if (!demo) throw Error();
-  return createUsageWindow(
-    {
-      storage: {
-        getItem: (name) => demoMemory.get(name),
-        setItem: (name, value) => demoMemory.set(name, value),
-      },
-    },
-    true,
-  );
+  selectedHours = 1;
+const securePage = connectedSite && window.top === window && window.isSecureContext;
+function dailyLedger() {
+  const storage = window.localStorage;
+  return createUsageWindow({ storage, locks: navigator.locks });
 }
 window.addEventListener("storage", (e) => {
   if (e.key !== null && !e.key.startsWith("voiceconnect.audio-day.")) return;
@@ -40,7 +18,7 @@ window.addEventListener("storage", (e) => {
   try {
     if (grantSession.refresh()) {
       syncPersonalBudget();
-      if (supportDialog.open && currentPanel === "personal") reload();
+      if (supportDialog.open) reload();
       return;
     }
   } catch {}
@@ -55,10 +33,6 @@ function clearDirect() {
   clipController = null;
   grantSession?.close();
   grantSession = null;
-  if (autoPreview) {
-    autoPreview = preview = false;
-    navCopy();
-  }
 }
 function disposeField() {
   disconnectField?.();
@@ -89,13 +63,17 @@ function mountField(parent, notice, notify) {
       if (waiting && data !== "failed") return;
       waiting = false;
       notice.textContent =
-        data === "failed" ? msg("apiRequestFailed") : data === "format" ? msg("badKeyType") : "";
+        data === "failed" ? msg("keyFailed") : data === "format" ? msg("badKeyType") :
+        data === "invalidFile" ? msg("badKeyFile") : "";
       notify(data === "ready", false);
     } else if (waiting && data?.value && data?.expires) {
       waiting = false;
       if (!(await beginDirect(data, iframe))) {
-        notice.textContent = msg("apiRequestFailed");
-        notify(false, false);
+        if (iframe.isConnected) {
+          notice.textContent = msg("quotaUnavailable");
+          port1.postMessage("reset");
+          notify(false, false);
+        }
       }
     }
   };
@@ -104,7 +82,7 @@ function mountField(parent, notice, notify) {
     () => {
       if (retired) return;
       iframe.contentWindow.postMessage(
-        { label: msg("projectKeyLabel"), language: locale, minutes: 120 },
+        { label: msg("projectKeyLabel"), fileLabel: msg("importKey"), language: locale, minutes: 120 },
         "*",
         [port2],
       );
@@ -120,17 +98,11 @@ function mountField(parent, notice, notify) {
   };
 }
 async function beginDirect(credential, source) {
-  const accept = () =>
-    !linked &&
-    !channel &&
-    source.isConnected &&
-    supportDialog.open &&
-    currentPanel === "personal" &&
-    (credential === null || (securePage && initialCredit === 0 && !preview));
+  const accept = () => !linked && securePage && source.isConnected && supportDialog.open;
   if (!accept()) return false;
   try {
     const active = await translationAllowance(
-      dailyLedger(credential === null),
+      dailyLedger(),
       selectedHours,
       credential,
       accept,
@@ -144,13 +116,7 @@ async function beginDirect(credential, source) {
     return false;
   }
   disposeField();
-  if (initialCredit > 0 && !preview) {
-    autoPreview = true;
-    preview = true;
-  }
-  sandbox = grantSession.demo;
-  linked = enabled = true;
-  pairingView = false;
+  linked = true;
   lastError = "";
   expiresAt = grantSession.end;
   idleAt = Math.min(expiresAt, Date.now() + 900000);
@@ -203,9 +169,26 @@ function chooseHours(parent, existing) {
   return field;
 }
 function directSetup() {
-  // The $200 demo and the simulated empty balance never accept credentials.
-  const demo = initialCredit !== 0 || preview || !securePage;
   const setup = el(supportDialog, "div", "directSetup");
+  if (!securePage) {
+    el(setup, "div", "dialogError", msg("secureRequired"));
+    return;
+  }
+  let existing;
+  try {
+    existing = dailyLedger().current();
+  } catch {
+    el(setup, "div", "dialogError", msg("quotaUnavailable"));
+    return;
+  }
+  if (existing && !existing.left) {
+    chooseHours(setup, existing);
+    el(setup, "div", "dialogError", msg("audioUsed"));
+    return;
+  }
+  const holder = el(setup, "div", "frameHolder");
+  el(setup, "div", "keyPrivacy", msg("directRisk"));
+  const allowance = chooseHours(setup, existing);
   const warning = el(setup, "section", "keyChecks");
   const title = el(warning, "div", "checkTitle");
   title.append(icon("key"));
@@ -220,54 +203,25 @@ function directSetup() {
     el(label, "span", "", msg(caption));
     return control;
   });
-  let existing;
-  try {
-    existing = dailyLedger(demo).current();
-  } catch {
-    el(setup, "div", "dialogError", msg("quotaUnavailable"));
-    return;
-  }
-  const allowance = chooseHours(setup, existing);
-  if (existing && !existing.left) {
-    el(setup, "div", "dialogError", msg("audioUsed"));
-    return;
-  }
-  let ready = false,
-    authorize = null;
-  function enforceLimits() {
-    const agreed = checks.every((box) => box.checked);
-    if (!agreed) {
-      disposeField();
-      authorize = null;
-      ready = false;
-      notice.textContent = "";
-    }
-    if (agreed && !demo && !authorize) authorize = mountField(holder, notice, notify);
-    submit.disabled = !agreed || (!demo && !ready);
-  }
+  const guide = el(warning, "details", "guideDisclosure");
+  el(guide, "summary", "", msg("guideLabel"));
+  guide.addEventListener("toggle", () => {
+    if (!guide.open) return;
+    if (!guide.querySelector(".keyGuide")) keyGuide(guide);
+  });
   const details = el(setup, "div", "apiInfo");
   el(details, "div", "dayTerms", msg("dayTerms"));
-  el(details, "div", "", msg(demo ? "previewOnly" : "directRisk"));
-  if (!demo) el(details, "div", "", msg("directConsent"));
-  const holder = el(setup, "div", "frameHolder");
+  el(details, "div", "", msg("directConsent"));
   const notice = el(setup, "div", "dialogError", lastError ? msg(lastError) : "");
   notice.setAttribute("role", "alert");
-  const submit = button(
-    setup,
-    "pill directSubmit",
-    "",
-    msg(demo ? "startPreview" : "apiActivate"),
-    async () => {
-      if (submit.disabled || !checks.every((box) => box.checked)) return;
-      if (demo) {
-        submit.disabled = true;
-        if (!(await beginDirect(null, setup))) {
-          notice.textContent = msg("quotaUnavailable");
-          submit.disabled = false;
-        }
-      } else authorize?.();
-    },
-  );
+  let ready = false;
+  const submit = button(setup, "pill directSubmit", "", msg("apiActivate"), () => {
+    if (!submit.disabled && checks.every(box => box.checked)) authorize();
+  });
+  const authorize = mountField(holder, notice, notify);
+  function enforceLimits() {
+    submit.disabled = !ready || !checks.every(box => box.checked);
+  }
   function notify(valid, waiting) {
     ready = valid;
     for (const control of [...checks, allowance]) control.disabled = waiting;
@@ -279,16 +233,10 @@ function directSetup() {
 }
 function directStatus() {
   drawUsage(supportDialog, grantSession);
-  el(supportDialog, "p", "apiHelp", msg(sandbox ? "apiSandbox" : "directConsent"));
-  button(supportDialog, "pill apiConfirm", "", msg(sandbox ? "endPreview" : "clearGrant"), () => {
+  el(supportDialog, "p", "apiHelp", msg("directConsent"));
+  button(supportDialog, "pill apiConfirm", "", msg("clearGrant"), () => {
     lastError = "";
-    pairingView = false;
-    const wasPreview = sandbox;
     forget();
-    if (wasPreview) {
-      preview = false;
-      navCopy();
-    }
     reload();
   });
   const note = el(supportDialog, "div", "disclaimer", msg("dayTerms") + " " + msg("directEnd"));
@@ -296,33 +244,25 @@ function directStatus() {
 }
 async function requestDirect(post, output, line) {
   const session = grantSession;
-  const recording = files.get(post.id);
+
   function write(value) {
     output.hidden = false;
     output.textContent = value;
     if (line.isConnected) fitHeight();
   }
-  if (
-    !session ||
-    !recording ||
-    !Number.isFinite(recording.duration) ||
-    recording.duration <= 0 ||
-    recording.duration > 90
-  ) {
+  if (!session || !post.mine || busy) return;
+  const duration = files.get(post.id)?.duration ?? stats[post.id]?.[0];
+  if (!Number.isFinite(duration) || duration <= 0 || duration > 90) {
     write(msg("apiRequestFailed"));
     return;
   }
-  const seconds = Math.ceil(recording.duration);
-  if (
-    session.left < Math.ceil(recording.duration * 1000) ||
-    Date.now() + recording.duration * 1000 > session.end
-  ) {
+  if (session.left < Math.ceil(duration * 1000) || Date.now() + duration * 1000 > session.end) {
     write(msg("notEnoughTime"));
     return;
   }
-  if (!session.demo && !window.confirm(msg("sendRecording", seconds))) return;
+  if (!window.confirm(msg("sendRecording", Math.ceil(duration)))) return;
   updateClock();
-  if (!linked || !enabled || session !== grantSession || !depleted() || busy) {
+  if (!linked || session !== grantSession || busy) {
     write(msg("notEnoughTime"));
     return;
   }
@@ -330,6 +270,9 @@ async function requestDirect(post, output, line) {
   sync();
   const current = (clipController = new AbortController());
   try {
+    write(msg("connectingApi"));
+    const recording = await decoded(post.id);
+    if (current.signal.aborted || !line.isConnected || session !== grantSession) return;
     const allowed = await session.reserve(recording.duration);
     if (!allowed || session !== grantSession || current.signal.aborted || !line.isConnected) {
       write(msg("notEnoughTime"));
@@ -337,13 +280,11 @@ async function requestDirect(post, output, line) {
     }
     idleAt = Math.min(session.end, Date.now() + 900000);
     syncPersonalBudget();
-    if (session.demo) {
-      write(msg("apiSandbox"));
-      return;
-    }
-    write(msg("connectingApi"));
     const result = await session.translate(recording, locale, current.signal, write);
-    if (!current.signal.aborted) write(result);
+    if (!current.signal.aborted && line.isConnected) {
+      write(result);
+      inviteAfterUse();
+    }
   } catch {
     write(msg(current.signal.aborted ? "apiCancelled" : "apiRequestFailed"));
   } finally {
@@ -360,22 +301,21 @@ async function requestDirect(post, output, line) {
   }
 }
 
-// Independent units: operator dollars and the listener's remaining audio time.
+// Display only the user’s local allowance. No account balance is inferred.
 let quotaRelayout = false;
 let quotaExpiry;
 function syncPersonalBudget() {
   const onStage = view === "list" || view === "thread";
   let data = grantSession;
-  if (!data && !localPairMode && depleted() && onStage) {
+  if (!data && onStage) {
     try {
-      data = dailyLedger(initialCredit !== 0 || preview || !securePage).current();
+      data = dailyLedger().current();
     } catch {}
   }
   const visible = !!data && onStage && Date.now() < data.until;
   const changed = personalBudget.hidden === visible;
   personalBudget.hidden = !visible;
   scene.classList.toggle("showsUsage", visible);
-  $(".budgetTitle", budget).textContent = visible ? msg("sharedShort") + " API" : msg("remaining");
   if (changed && w && !quotaRelayout) {
     quotaRelayout = true;
     queueMicrotask(() => {
@@ -389,7 +329,7 @@ function syncPersonalBudget() {
   const time = quotaTime(data.left);
   const limit = msg("apiHours", data.maximum / hourMs);
   const tag = $("small", personalBudget);
-  const tagName = grantSession?.demo || preview ? "example" : !grantSession ? "apiUnlinked" : "";
+  const tagName = !grantSession ? "apiUnlinked" : "";
   tag.hidden = !tagName;
   tag.textContent = tagName ? msg(tagName) : "";
   $(".personalTitle", personalBudget).textContent = msg("personalQuota");
@@ -408,7 +348,4 @@ function syncPersonalBudget() {
   );
   personalBudget.classList.toggle("lowQuota", data.left / data.maximum < 0.1);
 }
-personalBudget.addEventListener("click", () => {
-  if (!linked) pairingView = true;
-  openPanel("personal");
-});
+personalBudget.addEventListener("click", openPanel);

@@ -54,7 +54,13 @@ assert.ok(html.includes('<img src="data:image/png;base64,' + png + '"'));
 assert.doesNotMatch(js, /recordNaturalFrame|voiceSignature|voiceContour|\/capture\//);
 assert.ok(html.includes('class="budget personalBudget '));
 assert.ok(js.includes("syncPersonalBudget()"));
-assert.ok(js.includes("127.0.0.1:49867/personal"));
+assert.ok(!js.includes("127.0.0.1:49867/personal"));
+assert.ok(html.includes('href="https://x.com/Junn0321" target="_blank" rel="noopener noreferrer"'));
+assert.ok(!/\$200|data-shared-credit|apiCredit|\bdonate\b|playDemo|previewZero|apiSandbox|\.demoControl|demoInstructions|Tweak\(/i.test(html));
+assert.ok(js.includes(".eq(\"seed\", false)"));
+assert.ok(js.includes("const keyFieldHTML"));
+assert.ok(js.includes("inviteAfterUse()") && js.includes("followMoment.hidden = true"));
+assert.ok(!/\b(sk-proj-\w{20,}|window\.open\s*\()/.test(js));
 assert.ok(js.includes("https://platform.openai.com/api-keys"));
 assert.ok(js.includes("gpt-realtime-translate"));
 for (const step of [
@@ -117,7 +123,7 @@ for (const scope of ["live", "topic"]) {
 new Script(js);
 assert.doesNotMatch(
   js,
-  /__(?:FORUM_API|FORUM_SYNC|FORUM_CONFIG|LOCAL|META|SECTIONS|BOARDS|PREFERENCES|PRIVATE_LIVE|LIVE_SEARCH_UI|PERSONAL|KEY_GUIDE|KEY_FIELD|DAY_ALLOWANCE|DIRECT_TRANSLATION|PERSONAL_DIRECT|CAPTURE|LIVE_CONTENT|LANGS|NAVIGATION|INVITATIONS|LANGUAGE_MENU|COPY|LINES|STATS|SAMPLES)__/,
+  /__(?:FORUM_API|FORUM_SYNC|FORUM_CONFIG|LOCAL|META|SECTIONS|BOARDS|PREFERENCES|PRIVATE_LIVE|LIVE_SEARCH_UI|PERSONAL|KEY_GUIDE|KEY_FIELD|DAY_ALLOWANCE|DIRECT_TRANSLATION|PERSONAL_DIRECT|CAPTURE|LIVE_CONTENT|LANGS|NAVIGATION|INVITATIONS|LANGUAGE_MENU|COPY|BOARD_LABELS|LINES|STATS|SAMPLES)__/,
 );
 // The pinned Supabase browser SDK contains its own XHR fallback.
 const supabaseSdk = read("node_modules", "@supabase", "supabase-js", "dist", "umd", "supabase.js")
@@ -156,7 +162,9 @@ for (const lang of keys) {
   for (const [i, row] of messages.entries()) {
     assert.equal(row[0], messages[firstPost[topics[i].board]][0]);
     assert.equal(row.length, base[i].length);
-    assert.ok(row.every((s) => s.trim() && html.includes(JSON.stringify(s))));
+    assert.ok(row.every((s) => s.trim()));
+    assert.ok(html.includes(JSON.stringify(row[0])));
+    assert.ok(!html.includes(JSON.stringify(row[2])), "Synthetic transcript shipped");
   }
 }
 let clips = 0;
@@ -169,7 +177,7 @@ for (const [i, topic] of topics.entries()) {
     assert.ok(seconds > 0 && seconds < 90, id);
     assert.match(wave, /^[A-Z]{88}$/);
     const bytes = readFileSync(join(root, ...folder, id + ".mp3"));
-    assert.ok(bytes.length > 1000 && html.includes(bytes.toString("base64")), id);
+    assert.ok(bytes.length > 1000 && !html.includes(bytes.toString("base64")), id);
     clips++;
   }
 }
@@ -180,45 +188,40 @@ console.log(
   topics.length,
   "topics,",
   clips,
-  "matched source clips. Verified the two explicit OpenAI endpoints and isolated key field.",
+  "synthetic clips excluded. Verified the two explicit OpenAI endpoints and isolated key field.",
 );
 
 assert.ok(html.includes("data-local-pairs") || html.includes("dataset.localPairs"));
 assert.ok(
   html.includes('new URL("/pair", location.href)') || html.includes('new URL("/pair",location.href)'),
 );
-const rooms = json("src", "live-content.json");
+const archive = json("src", "live-content.json");
+const rooms = {};
 for (const lang of keys) {
-  assert.equal(rooms[lang].subjects.length, 36);
-  assert.equal(rooms[lang].extras.length, 52);
-  assert.ok(
-    rooms[lang].extras.every(
-      (row) => row.length === 3 && row.every((text) => text.trim() && html.includes(JSON.stringify(text))),
-    ),
-  );
-  const names = rooms[lang].movies.map((movie) => movie[0]);
-  assert.equal(new Set(names).size, 24);
-  assert.ok(
-    rooms[lang].movies.every(
-      (row, i) =>
-        row.length === rooms.zh.movies[i].length &&
-        row.every((c) => c.trim() && html.includes(JSON.stringify(c))),
-    ),
-  );
+  const { subjects, movies, extras } = archive[lang];
+  assert.equal(subjects.length, 36);
+  assert.equal(extras.length, 52);
+  assert.equal(new Set(movies.map(([title]) => title)).size, 24);
+  for (const [title, ...lines] of [...extras, ...movies]) {
+    assert.ok(title && html.includes(JSON.stringify(title)));
+    assert.ok(lines.every((text) => text.trim() && !html.includes(JSON.stringify(text))));
+  }
+  rooms[lang] = { subjects, movies: movies.map(([title]) => title), extras: extras.map(([title]) => title) };
 }
+assert.ok(html.includes(JSON.stringify(rooms)));
 const liveWaveforms = json("assets", "voices", "live", "selected.json");
 assert.equal(
   Object.keys(liveWaveforms).length,
-  [...rooms.zh.movies, ...rooms.zh.extras].reduce((n, row) => n + row.length - 1, 0),
+  [...archive.zh.movies, ...archive.zh.extras].reduce((n, row) => n + row.length - 1, 0),
 );
 for (const [key, [duration, peaks]] of Object.entries(liveWaveforms)) {
   assert.match(peaks, /^[A-Z]{88}$/);
   assert.ok(duration > 0.45);
   assert.ok(
-    html.includes(readFileSync(join(root, "assets", "voices", "live", key + ".mp3")).toString("base64")),
+    !html.includes(readFileSync(join(root, "assets", "voices", "live", key + ".mp3")).toString("base64")),
   );
 }
-console.log("Verified private Live labels, movies and 176 audio clips.");
+console.log("Verified Live titles and exclusion of all 176 synthetic Live clips.");
 
 const { livePage, liveCatalog } = runInNewContext(
   read("src", "live-pages.js") + "\n({liveCatalog,livePage})",
@@ -246,14 +249,14 @@ for (let board = 0; board < sections.length; board++) {
     assert.ok(popular.slice(0, 6).some((entry) => entry.board === board));
     for (const lang of keys) {
       const works = scoped.map((entry) =>
-        entry.extra ? rooms[lang].extras[entry.id][0] : rooms[lang].subjects[entry.labelIndex],
+        entry.extra ? rooms[lang].extras[entry.id] : rooms[lang].subjects[entry.labelIndex],
       );
       assert.equal(new Set(works).size, 16);
       assert.ok(works.every((name) => name.trim() && !/[?？]/.test(name)));
     }
   }
   assert.equal(
-    board === 1 ? rooms.zh.movies[scoped[0].id][0] : rooms.zh.subjects[scoped[0].labelIndex],
+    board === 1 ? rooms.zh.movies[scoped[0].id] : rooms.zh.subjects[scoped[0].labelIndex],
     leading[board],
   );
   for (const entry of scoped) {
@@ -262,8 +265,8 @@ for (let board = 0; board < sections.length; board++) {
       popular.find((e) => e.subject === entry.subject),
       entry,
     );
-    if (entry.extra || board === 1) assert.ok(liveWaveforms[entry.clip + "0"]);
-    else assert.equal(topics[entry.id].board, board);
+    assert.equal(entry.clip, undefined);
+    if (!entry.extra && board !== 1) assert.equal(topics[entry.id].board, board);
   }
 }
 for (const [width, size] of [
@@ -349,43 +352,24 @@ const createTopicSearch = runInNewContext(
 const translations = Object.fromEntries(
   keys.map((lang) => [lang, json("src", "threads" + (lang === "zh" ? "" : "." + lang) + ".json")]),
 );
-const searchForum = createTopicSearch(topics, translations, popular, index, rooms.zh);
-const forumThreads = topics.map(({ board }, example) => ({
-  example,
-  board,
-  sub: base[example][0],
-  title: base[example][1],
+const labels = Object.fromEntries(keys.map(lang => [lang, firstPost.map(i => translations[lang][i][0])]));
+const searchForum = createTopicSearch(popular, index, labels);
+const forumThreads = popular.map(entry => ({
+  board: entry.board, sub: labels.zh[entry.board], title: liveSampleTitle(entry, rooms.zh),
 }));
 const findTopics = (query, board = null) => searchForum(forumThreads, board, query, "zh");
-for (const [i, thread] of forumThreads.entries()) {
-  assert.equal(findTopics(thread.title)[0].thread, thread);
-  assert.equal(findTopics(translations.en[i][1], thread.board)[0].thread, thread);
-}
-for (const lang of keys) {
-  for (const i of [11, 32, 33, 36, 37, 39]) {
-    assert.equal(findTopics(translations[lang][i][1])[0].thread, forumThreads[i], lang + " " + i);
-  }
-}
-for (const [query, id] of [
-  ["百年孤独", 33],
-  ["SĀN TǏ", 32],
-  ["3 Body Problem", 32],
-  ["Frieren", 36],
-  ["芙莉蓮", 36],
-  ["Dungeon Meshi", 37],
-  ["AOT", 38],
-  ["Interstellar", 11],
-  ["小地图", 0],
-  ["机械键盘", 16],
+assert.equal(searchForum([], null, "三体", "zh").length, 0);
+for (const [query, expected] of [
+  ["百年孤独", "百年孤独"], ["SĀN TǏ", "三体"], ["3 Body Problem", "三体"],
+  ["Frieren", "葬送的芙莉莲"], ["芙莉蓮", "葬送的芙莉莲"], ["Dungeon Meshi", "迷宫饭"],
+  ["AOT", "进击的巨人"], ["Interstellar", "星际穿越"], ["机械键盘", "机械键盘"],
 ]) {
-  const thread = forumThreads[id];
-  assert.equal(findTopics(query)[0]?.thread, thread, query);
-  assert.equal(findTopics(query, thread.board)[0]?.thread, thread, query);
+  assert.equal(findTopics(query)[0]?.thread.title, expected, query);
 }
-assert.equal(findTopics("书籍").length, 4);
-assert.equal(findTopics("AI").length, 1);
+assert.equal(findTopics("书籍").length, 16);
+assert.equal(findTopics("Books").filter(({ thread }) => thread.board === 8).length, 16);
+assert.ok(findTopics("Books").some(hit => hit.alt === "Used bookstores"));
 assert.equal(findTopics("三体", 9).length, 0);
-assert.equal(findTopics("三体", 8)[0].thread.example, 32);
 assert.equal(findTopics("   ").length, 0);
 assert.equal(findTopics("未收录的讨论").length, 0);
 const localThread = { board: 9, sub: "动漫", title: "芙莉莲的旅行笔记" };
@@ -395,9 +379,7 @@ assert.equal(findTopics("旅行笔记")[0].thread, localThread);
 assert.equal(findTopics("旅行笔记", 8).length, 0);
 assert.equal(findTopics("我的电台")[0].thread, customThread);
 assert.equal(findTopics("星期四")[0].thread, customThread);
-console.log(
-  "Verified forum search across languages, boards, non-featured threads, captions and local posts.",
-);
+console.log("Verified forum search across languages, boards, work aliases and empty feeds.");
 
 // Drive the same input handlers used by the two panels, including an IME edit.
 const bindQuery = runInNewContext(read("src", "search-ui.js") + "\nbindSearchBox", {
@@ -431,7 +413,7 @@ assert.equal(livePanel.syncQuery(), false);
 livePanel.searchBox.value = "小王子";
 livePanel.searchBox.dispatchEvent(new Event("input"));
 assert.equal(topicPanel.syncQuery(), true);
-assert.equal(findTopics(topicPanel.searchBox.value, 8)[0].thread.example, 34);
+assert.equal(findTopics(topicPanel.searchBox.value, 8)[0].thread.title, "小王子");
 for (const [source, destination] of [
   [topicPanel, livePanel],
   [livePanel, topicPanel],

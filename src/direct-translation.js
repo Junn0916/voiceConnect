@@ -1,22 +1,19 @@
 // Keep only a session grant in memory. A renewed grant reuses today's ledger.
 async function translationAllowance(ledger, hours, credential, accept) {
-  const demo = credential === null;
   if (
-    !demo &&
-    (!/^ek_[A-Za-z0-9._-]{6,2045}$/.test(credential.value) ||
+    !credential || !/^ek_[A-Za-z0-9._-]{6,2045}$/.test(credential.value) ||
       !Number.isSafeInteger(credential.expires) ||
-      credential.expires * 1000 <= Date.now())
+      credential.expires * 1000 <= Date.now()
   )
     throw Error();
   const record = await ledger.begin(hours, accept);
   if (!record || !accept()) throw Error();
-  const end = Math.min(record.until, Date.now() + 2 * hourMs, demo ? Infinity : credential.expires * 1000);
+  const end = Math.min(record.until, Date.now() + 2 * hourMs, credential.expires * 1000);
   if (end <= Date.now()) throw Error();
   let active = true,
     token = credential?.value || "",
     left = record.left;
   return {
-    demo,
     end,
     until: record.until,
     maximum: record.maximum,
@@ -40,7 +37,7 @@ async function translationAllowance(ledger, hours, credential, accept) {
       return true;
     },
     translate(buffer, language, signal, onText) {
-      if (demo || !active || !token || signal.aborted || Date.now() >= end) throw Error();
+      if (!active || !token || signal.aborted || Date.now() >= end) throw Error();
       return translateRecording(buffer, language, token, signal, onText);
     },
   };

@@ -229,21 +229,114 @@
     width: 36px;
     height: 36px;
   }
-  #sonora-paper .navRight .donate {
-    width: 34px;
-    padding: 0;
-    flex: none;
-  }
-  #sonora-paper .navRight .donate span {
-    display: none;
-  }
 }
 @container (max-width:350px) {
   #sonora-paper .voiceMark {
     width: 32px;
     height: 32px;
   }
-  #sonora-paper .navRight .credits small {
+}
+
+@container (max-width:640px) {
+  #sonora-paper .navRight .followX {
+    width: 34px;
+    padding: 0;
+    flex: none;
+  }
+  #sonora-paper .navRight .followX span {
     display: none;
+  }
+  #sonora-paper .navLeft {
+    min-width: 0;
+  }
+  #sonora-paper .navLeft .topZone {
+    min-width: 0;
+  }
+  #sonora-paper .navLeft .back span {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+}
+
+/* An inline invitation leaves the conversation, search and page controls usable. */
+#sonora-paper .followMoment {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: fit-content;
+  max-width: calc(100% - 28px);
+  min-height: 70px;
+  margin: 0 auto;
+  padding: 12px 10px 12px 20px;
+  background: #f6f8fb;
+  border-radius: 19px;
+}
+#sonora-paper .followCopy {
+  display: grid;
+  gap: 2px;
+  color: #596576;
+  font: 400 12px/1.45 var(--type);
+  min-width: 0;
+  max-width: 330px;
+}
+#sonora-paper .followCopy strong {
+  color: #191e24;
+  font-size: 14px;
+  font-weight: 560;
+}
+#sonora-paper .followAction {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px;
+  background: #191b1d;
+  color: white;
+  border-radius: 99px;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 490;
+  white-space: nowrap;
+}
+#sonora-paper .followAction svg {
+  width: 14px;
+  height: 14px;
+}
+#sonora-paper .followAction:hover {
+  background: #323940;
+}
+#sonora-paper .followDismiss {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  color: #69727e;
+  border-radius: 50%;
+  margin-left: -10px;
+}
+#sonora-paper .followDismiss:hover {
+  background: #e8edf2;
+}
+#sonora-paper .followDismiss svg {
+  width: 17px;
+  height: 17px;
+}
+@container (max-width:610px) {
+  #sonora-paper .followMoment {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px 14px;
+    padding: 12px 12px 12px 16px;
+  }
+  #sonora-paper .followDismiss {
+    grid-area: 1 / 2;
+    align-self: start;
+    margin: -4px -4px 0 0;
+  }
+  #sonora-paper .followAction {
+    width: fit-content;
+    grid-column: 1 / -1;
+    font-size: 11.5px;
   }
 }

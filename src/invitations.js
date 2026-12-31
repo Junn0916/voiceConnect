@@ -5,7 +5,7 @@ const cloudLobby = forum && !(localPairs && new URLSearchParams(location.search)
   ? createCloudLobby(liveApi(backend, forum.identify), receiveOffer, () => view === "lobby")
   : null;
 const inviteServer = !!cloudLobby || localPairs;
-const lobbyMessage = () => msg(cloudLobby ? "cloudLive" : "demoLive");
+const lobbyMessage = () => msg(inviteServer ? "cloudLive" : "forumUnavailable");
 const actions = $(".liveActions"),
   addLive = $(".newLive"),
   newDialog = $(".createLiveDialog");
@@ -27,7 +27,7 @@ function inviteTitle(entry) {
 }
 const scopeCatalog = () => {
   const extra = offers.filter((e) => board === null || e.board === board);
-  // Suppress a matching sample when a real invitation already represents it.
+  // A waiting person replaces the matching create action.
   const live = mine ? [mine, ...extra] : extra;
   const represented = new Set(live.map(searchIndex.sampleFor));
   const samples = catalogFor(board).filter((e) => !represented.has(e.subject));
@@ -66,7 +66,7 @@ function syncPin() {
   addLive.setAttribute("aria-label", msg("newLive"));
   if (!visible) return;
   const text = inviteTitle(mine);
-  const line = matched ? msg("joinNow") : msg(inviteServer ? "waitShort" : "example");
+  const line = matched ? msg("joinNow") : msg("waitShort");
   pin.classList.toggle("ready", !!matched);
   pinMain.disabled = !matched || view === "editor";
   pinMain.title = text + " · " + line;
@@ -128,7 +128,6 @@ function offerCreated(entry) {
   pendingOffer = null;
   mine = entry;
   if (newDialog.open) newDialog.close();
-  if (view === "room" && !selected.key && entry.sample === selected.subject) backFromLive();
   if (view === "lobby" && searchActive) resetSearch();
   if (view === "lobby") note.textContent = lobbyMessage();
   refreshOffers();
@@ -181,8 +180,7 @@ function receiveOffer({ type, entries, entry, guest }) {
 function postOffer(board, title, sample) {
   if (mine || joining || pendingOffer) return;
   pendingOffer = { type: "create", board, title, sample };
-  if (!inviteServer) offerCreated({ ...pendingOffer, key: "preview" });
-  else if (!sendOffer(pendingOffer)) offerStopped("pairError");
+  if (!inviteServer || !sendOffer(pendingOffer)) offerStopped("pairError");
 }
 function chooseOffer(entry, item) {
   if (mine) {
@@ -194,13 +192,21 @@ function chooseOffer(entry, item) {
   joining = { key: entry.key, from: anchorCenter(item) };
   if (!sendOffer({ type: "join", key: entry.key })) offerStopped("pairError");
 }
-function newInvitation(prefill = "") {
+function suggestInvitation(entry) {
+  if (mine) {
+    note.textContent = msg("waitFirst");
+    if (motion()) enter(pin, -6, 0, 235);
+    return;
+  }
+  newInvitation(topicName(entry), entry.board);
+}
+function newInvitation(prefill = "", suggestedBoard = null) {
   if (view !== "lobby" || mine || pendingOffer || joining) return;
   newDialog.replaceChildren();
   button(newDialog, "dismiss", "cross", "", () => newDialog.close(), msg("close"));
   el(newDialog, "h2", "", msg("newLive")).id = "vc-new-live";
   const form = el(newDialog, "form", "liveForm");
-  let chosen = board ?? 1;
+  let chosen = board ?? suggestedBoard ?? 1;
   if (board === null) {
     const choices = el(form, "fieldset", "pickBoard");
     el(choices, "legend", "", msg("community"));
@@ -245,7 +251,8 @@ function newInvitation(prefill = "") {
     e.preventDefault();
     if (submit.disabled || !input.value.trim()) return;
     submit.disabled = true;
-    postOffer(chosen, input.value.trim());
+    const title = input.value.trim();
+    postOffer(chosen, title, searchIndex.titleSubject(chosen, title));
   });
   newDialog.showModal();
   input.focus({ preventScroll: true });

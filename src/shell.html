@@ -25,12 +25,11 @@
       <span></span>
     </div>
     <div class="navRight">
-      <button type="button" class="credits cursor-interaction" aria-haspopup="dialog"><i></i><span>API</span><strong>$200</strong><small>演示</small></button>
       <button type="button" class="personalShortcut cursor-interaction" aria-haspopup="dialog" hidden></button>
-      <button type="button" class="donate cursor-interaction" aria-haspopup="dialog">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.8 4.08 13A5.67 5.67 0 0 1 12 4.89 5.67 5.67 0 0 1 19.92 13Z"/></svg>
-        <span>Donate</span>
-      </button>
+      <a class="followX cursor-interaction" href="https://x.com/Junn0321" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" aria-label="关注 @Junn0321">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-6.9 8 8.1 12h-6.4l-5.1-7.5L5.2 22H2l8.2-9.4L2.4 2h6.5l4.6 6.5L18.9 2Zm-1.1 18h1.7L7.9 3.9H6.1L17.8 20Z"/></svg>
+        <span>@Junn0321</span>
+      </a>
       <span class="voiceMark" title="Sonora">__MARK__</span>
     </div>
     <div class="liveActions" hidden>
@@ -44,6 +43,13 @@
       </div>
     </div>
   </header>
+  <aside class="followMoment" hidden>
+    <div class="followCopy" role="status">
+      <strong></strong>
+      <span></span>
+    </div>
+    <button class="followDismiss cursor-interaction" type="button"></button>
+  </aside>
   <div class="world">
     <canvas class="sky" aria-hidden="true"></canvas>
     <div class="deck" aria-label="话题卡片"></div>
@@ -58,13 +64,6 @@
       <button type="button" class="create pill cursor-interaction">＋ 发帖</button>
       __TOPIC_FIELD__
     </div>
-    <button class="budget cursor-interaction" type="button" aria-haspopup="dialog" hidden>
-      <span class="budgetLabel">
-        <span class="budgetTitle"></span><small></small>
-        <span class="budgetValues"><strong></strong><span class="budgetMax"></span></span>
-      </span>
-      <progress class="meter" value="200" max="200"></progress>
-    </button>
     <button class="budget personalBudget cursor-interaction" type="button" aria-haspopup="dialog" hidden>
       <span class="budgetLabel">
         <span class="personalTitle"></span><small></small>
@@ -84,7 +83,7 @@
       <div class="chatLog" role="log" aria-live="polite"></div>
       <div class="messageBox"></div>
     </section>
-    <div class="endNote">声音为合成示例</div>
+    <div class="endNote" role="status"></div>
   </div>
   <dialog class="support" aria-labelledby="vc-panel-title"></dialog>
   <dialog class="support createLiveDialog" aria-labelledby="vc-new-live"></dialog>

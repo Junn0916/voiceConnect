@@ -7,14 +7,12 @@ function liveCatalog(topics, movieCount, sections) {
     if (topic.board === movieBoard) return [];
     const depth = counts.get(topic.board) || 0;
     counts.set(topic.board, depth + 1);
-    return [{ id, board: topic.board, score: topic.score, depth, subject: "b" + topic.board + "-" + id }];
+    return [{ id, board: topic.board, depth, subject: "b" + topic.board + "-" + id }];
   });
-  // Forum posts put one featured thread per board first. Live labels and
-  // their extra conversations are grouped by board, then by post within it.
+  // Keep the established subject IDs stable across languages.
   entries.sort((a, b) => a.board - b.board || a.depth - b.depth);
   entries.forEach((entry, i) => {
     entry.labelIndex = i;
-    entry.clip = entry.id + "-";
   });
   const extras = [];
   for (const [board, section] of sections.entries()) {
@@ -25,10 +23,6 @@ function liveCatalog(topics, movieCount, sections) {
         depth: counts.get(board) + i,
         extra: true,
         id,
-        score: 0,
-        clip: "extra-" + id + "-",
-        // The first extra recording was assigned room 32. Keep old links stable
-        // even as new boards add more forum posts.
         subject: "b" + board + "-" + (32 + id),
       });
     }
@@ -37,12 +31,13 @@ function liveCatalog(topics, movieCount, sections) {
   const films = Array.from({ length: movieCount }, (_, id) => ({
     id,
     board: movieBoard,
-    clip: "movie-" + id + "-",
     subject: "b" + movieBoard + "-" + id,
   }));
   // Pick one subject per board before repeating it, and distribute movies
   // across the mix instead of putting every film on the same page.
-  const ordered = [...all].sort((a, b) => a.depth - b.depth || b.score - a.score);
+  const priority = [0, 8, 2, 9, 3, 4, 5, 6, 7];
+  const ordered = [...all].sort((a, b) =>
+    a.depth - b.depth || priority.indexOf(a.board) - priority.indexOf(b.board));
   const total = ordered.length + films.length;
   let f = 0,
     s = 0;

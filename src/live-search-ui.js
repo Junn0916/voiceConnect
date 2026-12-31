@@ -55,7 +55,7 @@ function renderResults(reset = false, source = catalog) {
     const row = button(fragment, "resultItem", "", "", () => {
       if (view !== "lobby" || !searchActive) return;
       if (entry.key) chooseOffer(entry, row);
-      else join(entry, anchorCenter(row));
+      else suggestInvitation(entry);
     });
     row.dataset.result = entryKey(entry);
     if (savedKey === row.dataset.result) resultFocus = row;
@@ -65,7 +65,7 @@ function renderResults(reset = false, source = catalog) {
       entry.board,
       name,
       boardName(entry.board) + alt,
-      entry.key ? null : entry.clip + "0",
+      entry.key ? null : undefined,
     );
   }
   resultList.replaceChildren(fragment);

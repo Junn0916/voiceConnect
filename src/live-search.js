@@ -1,8 +1,7 @@
-// Keep playback tied to a stable room. Titles in all interface languages
-// are alternate ways of finding the same recording.
+// One catalogue title can refer to an invitation in any interface language.
 function liveSampleTitle(entry, pack) {
-  if (entry.extra) return pack.extras[entry.id][0];
-  if (entry.board === 1) return pack.movies[entry.id][0];
+  if (entry.extra) return pack.extras[entry.id];
+  if (entry.board === 1) return pack.movies[entry.id];
   return pack.subjects[entry.labelIndex];
 }
 

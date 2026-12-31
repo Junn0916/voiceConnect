@@ -11,7 +11,6 @@ function keyGuide(parent) {
   const guide = el(parent, "section", "keyGuide");
   const head = el(guide, "div", "keyGuideHead");
   el(head, "span", "", "OpenAI · API Keys");
-  el(head, "small", "", msg("example"));
   const playback = button(head, "guidePlayback", "", "", () => {
     if (stopped) show(0, true);
     else {
@@ -32,7 +31,7 @@ function keyGuide(parent) {
   let paused = false,
     stopped = false;
   function updateButton() {
-    const label = msg(stopped ? "repeatChat" : paused ? "resume" : "pause");
+    const label = msg(stopped ? "replayGuide" : paused ? "resume" : "pause");
     titleBtn(playback, stopped ? "replay" : paused ? "play" : "pause");
     playback.title = label;
     playback.setAttribute("aria-label", label);

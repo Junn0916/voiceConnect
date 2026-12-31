@@ -159,7 +159,7 @@ const privateLive = (() => {
       const item = button(cloud, "paper liveName", "", "", () => {
         if (now() < blockTapUntil || view !== "lobby") return;
         if (entry.key) chooseOffer(entry, item);
-        else join(entry, anchorCenter(item));
+        else suggestInvitation(entry);
       });
       item.addEventListener("pointerenter", (e) => {
         if (e.pointerType === "mouse") hovering = true;
@@ -177,14 +177,15 @@ const privateLive = (() => {
         el(row, "i", "liveIcon");
         el(row, "span", "", "Live");
       } else {
-        const cv = el(face, "canvas", "pwave");
-        cv.setAttribute("aria-hidden", "true");
-        wave(cv, entry.clip + "0", -1, true);
+        const action = el(face, "span", "startLive");
+        action.append(icon("attach"));
+        el(action, "span", "", msg("newLive"));
+        item.setAttribute("aria-haspopup", "dialog");
       }
       return { entry, item, label };
     });
     fringe = Array.from({ length: page.size === 6 ? 8 : 12 }, (_, i) =>
-      makeEcho(cloud, (i % 8) + "-0", i, i),
+      makeEcho(cloud, null, i, i),
     );
     syncControls();
   }
@@ -308,10 +309,8 @@ const privateLive = (() => {
     cloudLobby?.load();
     beginTravel(0.92);
     hoverReset();
-    const anchor = !searchActive && selected && !selected.key ? selected : null;
     catalog = scopeCatalog();
-    const index = anchor ? catalog.indexOf(anchor) : -1;
-    renderPage(livePage(catalog, w, index >= 0 ? index : page?.offset || 0));
+    renderPage(livePage(catalog, w, page?.offset || 0));
     selected = null;
     idleUntil = now() + 3.25;
     conversation.hidden = true;
@@ -370,9 +369,11 @@ const privateLive = (() => {
   function backFromLive() {
     if (view === "room") {
       const old = selected;
+      const talked = !!cloudLobby && messages.some(row => row.mine) && messages.some(row => !row.mine);
       if (selected.key && selected.key === mine?.key) cancelInvitation();
       disposeConversation();
       showLobby();
+      if (talked) inviteAfterUse();
       const inv = invitations.find((row) => row.entry === old);
       if (searchActive) {
         const previous = $$(".resultItem", resultList).find((item) => item.dataset.result === entryKey(old));
@@ -438,27 +439,20 @@ const privateLive = (() => {
   const connectKey = button(controls, "connectKey", "handset", "", () => {
     if (call && cloudLobby) backFromLive();
     else if (call) endCall();
-    else if (selected.key) startCall();
-    else postOffer(selected.board, topicName(selected), selected.subject);
+    else if (selected?.key) startCall();
   });
   const earKey = button(controls, "voiceControl", "soundOn", "", () => {
     earOff = !earOff;
     call?.muteEar(earOff);
     if (playbackBus) playbackBus.gain.value = earOff ? 0 : 1;
-    if (demoBus) demoBus.gain.value = earOff ? 0 : 1;
     refreshControls();
   });
-  const demoKey = button(controls, "demoControl", "replay", "", () => playDemo());
   let call = null,
     callState = "",
     micOff = false,
     earOff = false,
     loadedWorklet,
-    playingDemo = false,
-    demoBus = null;
-  let demoItems = [],
     myRoom = 0,
-    sequence = 0,
     nextID = 0;
   const setAccessible = (b, label) => {
     b.setAttribute("aria-label", label);
@@ -471,13 +465,11 @@ const privateLive = (() => {
     setAccessible(earKey, msg(earOff ? "earOn" : "earOff"));
     micKey.setAttribute("aria-pressed", String(micOff));
     earKey.setAttribute("aria-pressed", String(earOff));
-    micKey.hidden = !available;
+    micKey.hidden = earKey.hidden = !available;
     connectKey.hidden = !available || (!selected?.key && !!mine);
     titleBtn(connectKey, "handset", msg(call ? "callEnd" : selected?.key ? "connectPair" : "newLive"));
     connectKey.classList.toggle("hangup", !!call);
-    demoKey.hidden = !!call || !!selected?.key;
-    setAccessible(demoKey, msg(playingDemo ? "repeatChat" : "examplePair"));
-    status.textContent = callState ? msg(callState) : "";
+    status.textContent = !available ? msg("noMic") : callState ? msg(callState) : "";
     note.textContent = selected?.key ? msg(cloudLobby ? "relayNote" : "roomNote") : lobbyMessage();
   }
   function localize() {
@@ -488,7 +480,11 @@ const privateLive = (() => {
     $(".back span").textContent = view === "room" ? msg("leave") : scopeLabel();
     liveBack.setAttribute("aria-label", $(".back span").textContent);
     lobby.setAttribute("aria-label", scopeLabel() + " Live");
-    for (const inv of invitations) inv.item.title = inv.label.textContent = topicName(inv.entry);
+    for (const inv of invitations) {
+      inv.item.title = inv.label.textContent = topicName(inv.entry);
+      const caption = $(".startLive span", inv.item);
+      if (caption) caption.textContent = msg("newLive");
+    }
     syncControls();
     if (view === "lobby") {
       localizeSearch();
@@ -498,15 +494,11 @@ const privateLive = (() => {
     title.textContent = topicName(selected);
     conversation.setAttribute("aria-label", msg("privateLabel") + " · " + title.textContent);
     log.setAttribute("aria-label", msg("privateLabel"));
-    messages.forEach((row) => {
-      row.original = false;
-      row.shown = -1;
-      paintMessage(row, true);
-    });
+    messages.forEach((row) => paintMessage(row, true));
     refreshControls();
   }
   function join(entry, from) {
-    if (view !== "lobby") return;
+    if (view !== "lobby" || !entry.key || !entry.subject) return;
     clearDeparture();
     selected = entry;
     view = "room";
@@ -514,7 +506,7 @@ const privateLive = (() => {
     beginTravel(0.94);
     micOff = false;
     earOff = false;
-    callState = entry.key ? "matched" : "";
+    callState = "matched";
     lobby.inert = true;
     searchPanel.hidden = true;
     conversation.hidden = false;
@@ -590,29 +582,9 @@ const privateLive = (() => {
     const ac = context();
     playbackBus = ac.createGain();
     playbackBus.connect(ac.destination);
-    // The film selection is the playback gesture. It never opens the microphone.
-    if (!entry.key) playDemo(motion() ? 0.87 : 0.04);
     pulse(60);
   }
-  function formatClip(index) {
-    const { board, id } = selected;
-    if (board === 1 || selected.extra) {
-      const group = selected.extra ? "extras" : "movies";
-      if (index + 1 >= content.zh[group][id].length) return null;
-      return {
-        id: selected.clip + index,
-        source: index % 2 === 1 ? "zh" : "en",
-        text: (lang) => content[lang][group][id][index + 1],
-      };
-    }
-    if (index + 2 >= translations.zh[id].length) return null;
-    return {
-      id: id + "-" + index,
-      source: topicMeta[id].audio,
-      text: (lang) => translations[lang][id][index + 2],
-    };
-  }
-  function createMessage(owner, at, clip = null) {
+  function createMessage(owner, at) {
     const mine = owner === "mine",
       isBottom = log.scrollHeight - log.clientHeight - log.scrollTop < 44;
     const line = el(log, "div", "directMessage" + (mine ? " outgoing" : ""));
@@ -620,33 +592,20 @@ const privateLive = (() => {
     const meters = el(bubble, "canvas", "voicePeaks");
     meters.setAttribute("aria-hidden", "true");
     const stamp = el(bubble, "time", "", "0:00");
-    const transcript = el(line, "div", "messageText");
-    const words = el(transcript, "span");
-    const flip = button(transcript, "flipText", "", "", () => {
-      row.original = !row.original;
-      row.shown = -1;
-      paintMessage(row, true);
-    });
     const row = {
-      id: clip?.id || "live-" + ++nextID,
+      id: "live-" + ++nextID,
       owner,
       at,
       mine,
-      clip,
       line,
       bubble,
       meters,
       stamp,
-      transcript,
-      words,
-      flip,
       bytes: [],
       peaks: [],
       elapsed: 0,
-      total: clip ? stats[clip.id][0] : 0,
+      total: 0,
       finished: false,
-      original: false,
-      shown: -1,
       painted: -1,
       bytesLength: 0,
     };
@@ -679,7 +638,6 @@ const privateLive = (() => {
       );
       const picture = row.bubble.querySelector("svg");
       picture.replaceWith(icon(currentAudio ? "pause" : "play"));
-      row.transcript.hidden = !row.clip;
     }
     const seconds = row.finished ? row.total : row.elapsed;
     row.stamp.textContent = timeLabel(row.finished ? elapsed : floor(seconds));
@@ -704,21 +662,6 @@ const privateLive = (() => {
       ctx.lineTo(2 + i * 4, 12 + size);
       ctx.stroke();
     }
-    if (row.clip) {
-      const language = row.original ? row.clip.source : locale;
-      const text = row.clip.text(language);
-      const glyphs = Array.from(text);
-      const count = row.finished
-        ? glyphs.length
-        : Math.min(glyphs.length, Math.floor((fraction * (glyphs.length + 2)) / 3) * 3);
-      if (force || row.shown !== count) {
-        row.words.textContent = glyphs.slice(0, count).join("") + (row.finished ? "" : "…");
-        row.words.lang = languages[language].tag;
-        row.flip.hidden = locale === row.clip.source || !row.finished;
-        row.flip.textContent = msg(row.original ? "translation" : "original");
-        row.shown = count;
-      }
-    }
     if (follow) log.scrollTop = log.scrollHeight;
   }
   function finishBubble(row) {
@@ -728,11 +671,6 @@ const privateLive = (() => {
   }
   function replay(row) {
     if (!row.finished) return;
-    if (playingDemo) {
-      for (const d of demoItems) if (d.row && !d.row.finished) finishBubble(d.row);
-      stopDemo();
-      refreshControls();
-    }
     speakerSide = row.mine ? 1 : -1;
     toggleClip(row.id, row.bubble);
     pulse(row.total + 3);
@@ -740,102 +678,12 @@ const privateLive = (() => {
   function resetLog() {
     stopAudio();
     for (const row of messages) {
-      if (!row.clip) {
-        files.delete(row.id);
-        delete stats[row.id];
-      }
+      files.delete(row.id);
+      delete stats[row.id];
       row.bytes.length = 0;
     }
     messages = [];
     log.replaceChildren();
-  }
-  function stopDemo() {
-    sequence++;
-    for (const d of demoItems) {
-      try {
-        d.node.stop();
-        d.node.disconnect();
-      } catch {}
-    }
-    demoItems = [];
-    demoBus?.disconnect();
-    demoBus = null;
-    playingDemo = false;
-  }
-  async function playDemo(delay = 0.08) {
-    if (view !== "room" || call || selected.key) return;
-    stopDemo();
-    resetLog();
-    callState = "";
-    playingDemo = true;
-    refreshControls();
-    const ticket = sequence;
-    const ac = context();
-    const clips = (selected.board === 1 ? [0, 1, 2, 3] : [0, 1, 2]).map(formatClip).filter(Boolean);
-    try {
-      const buffers = await Promise.all(clips.map(({ id }) => decoded(id)));
-      if (ticket !== sequence) return;
-      demoBus = ac.createGain();
-      demoBus.gain.value = earOff ? 0 : 1;
-      demoBus.connect(ac.destination);
-      let when = ac.currentTime + delay;
-      demoItems = buffers.map((b, i) => {
-        const source = ac.createBufferSource();
-        source.buffer = b;
-        source.connect(demoBus);
-        const start = when;
-        source.start(start);
-        // Each track has its own start and end. A new arrival never stops another speaker.
-        when += b.duration - min(0.68, b.duration * 0.17);
-        return {
-          clip: clips[i],
-          owner: i % 2 === 1 ? "mine" : "other",
-          start,
-          duration: b.duration,
-          buf: b,
-          node: source,
-          row: null,
-          done: false,
-        };
-      });
-      pulse(when - ac.currentTime + 2);
-    } catch {
-      if (ticket === sequence) {
-        stopDemo();
-        note.textContent = msg("muted");
-      }
-    }
-  }
-  function demoFrame() {
-    if (!playingDemo || !demoItems.length) return;
-    let l = 0,
-      r = 0;
-    for (const d of demoItems) {
-      const elapsed = actx.currentTime - d.start;
-      if (elapsed < 0 || d.done) continue;
-      if (!d.row) d.row = createMessage(d.owner, d.start * 1000, d.clip);
-      const row = d.row;
-      row.total = d.duration;
-      row.elapsed = elapsed;
-      if (elapsed >= d.duration) {
-        d.done = true;
-        finishBubble(row);
-        continue;
-      }
-      const pcm = d.buf.getChannelData(0),
-        start = floor(elapsed * d.buf.sampleRate);
-      let sum = 0;
-      for (let i = start; i < min(start + 384, pcm.length); i++) sum += pcm[i] * pcm[i];
-      const level = min(1, sqrt(sum / 384) * 8);
-      if (row.mine) r += level;
-      else l += level;
-      paintMessage(row);
-    }
-    react(l, r);
-    if (demoItems.every((i) => i.done)) {
-      stopDemo();
-      refreshControls();
-    }
   }
   function react(left, right) {
     if (playing) return;
@@ -887,7 +735,6 @@ const privateLive = (() => {
   }
   function startCall() {
     if (view !== "room" || !available || call) return;
-    stopDemo();
     resetLog();
     callState = cloudLobby ? "checkingRelay" : "permission";
     const ticket = myRoom;
@@ -927,7 +774,6 @@ const privateLive = (() => {
   }
   function disposeConversation() {
     myRoom++;
-    stopDemo();
     call?.close();
     call = null;
     halt();
@@ -939,28 +785,18 @@ const privateLive = (() => {
     for (const inv of invitations) for (const animation of inv.item.getAnimations()) animation.cancel();
     conversation.hidden = true;
   }
-  function suspend() {
-    if (view !== "room") return;
-    // Browser backgrounding must not advance an unheard demonstration.
-    if (playingDemo) {
-      for (const item of demoItems) if (item.row && !item.row.finished) finishBubble(item.row);
-      stopDemo();
-      refreshControls();
-    }
-  }
   window.addEventListener("pagehide", () => {
     if (view === "room") disposeConversation();
   });
   function frame(sec, dt) {
     if (view === "lobby") drawOrbit(sec, dt);
     if (view !== "room") return;
-    if (playingDemo) demoFrame();
     if (call) react(call.levels.other, call.levels.mine);
     for (const row of messages)
-      if ((!row.finished && !row.clip) || row.id === activeID || row.wasPlaying) paintMessage(row);
+      if (!row.finished || row.id === activeID || row.wasPlaying) paintMessage(row);
   }
   function needsFrame() {
-    return view === "room" && (playingDemo || !!call);
+    return view === "room" && !!call;
   }
   return {
     active,
@@ -973,7 +809,6 @@ const privateLive = (() => {
     camera,
     frame,
     side,
-    suspend,
     needsFrame,
   };
 })();

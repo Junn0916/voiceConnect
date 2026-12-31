@@ -93,10 +93,26 @@
   line-height: 1.26;
   text-wrap: pretty;
 }
-#sonora-paper .liveName .pwave {
-  width: 54px;
-  height: 15px;
-  opacity: 0.8;
+#sonora-paper .startLive {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #536d92;
+  max-width: 100%;
+}
+#sonora-paper .startLive span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#sonora-paper .startLive svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+#sonora-paper .liveName:hover .startLive {
+  color: #2256a4;
 }
 #sonora-paper .liveCloud .echo {
   filter: blur(1px);
@@ -354,10 +370,6 @@
 #sonora-paper .voiceControl[aria-pressed="true"] {
   color: #cd3a3e;
   background: #fff0ef;
-}
-#sonora-paper .callControls .demoControl {
-  background: #fff;
-  box-shadow: inset 0 0 0 1px #e4e8ed;
 }
 #sonora-paper .world:is([data-view="lobby"], [data-view="room"]) {
   mask-image: none;
