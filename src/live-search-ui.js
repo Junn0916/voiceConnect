@@ -16,19 +16,20 @@ $(".searchBar", searchPanel).after(boardStrip);
 const boardList = el(boardStrip, "div", "liveBoardList");
 boardList.setAttribute("role", "toolbar");
 const boardOrder = liveBoardOrder(sections);
-const filters = boardOrder.map((id, index) => {
-  const item = button(boardList, "liveBoard", id === null ? "" : "section" + id, "", () => {
-    if (view !== "lobby") return;
-    if (id === board) return revealBoard(true);
-    const direction = index > boardOrder.indexOf(board) ? 1 : -1;
-    board = id;
-    catalog = scopeCatalog();
-    const first = livePage(catalog, w);
-    if (searchActive) renderPage(first);
-    else movePage(first, direction);
-    localizeSearch(true);
-    note.textContent = lobbyMessage();
-  });
+function selectLiveBoard(id) {
+  if (view !== "lobby") return;
+  if (id === board) return revealBoard(true);
+  const direction = boardOrder.indexOf(id) > boardOrder.indexOf(board) ? 1 : -1;
+  board = id;
+  catalog = scopeCatalog();
+  const first = livePage(catalog, w);
+  if (searchActive) renderPage(first);
+  else movePage(first, direction);
+  localizeSearch(true);
+  note.textContent = lobbyMessage();
+}
+const filters = boardOrder.map((id) => {
+  const item = button(boardList, "liveBoard", id === null ? "" : "section" + id, "", () => selectLiveBoard(id));
   const text = el(item, "span");
   return { id, item, text };
 });
@@ -131,30 +132,36 @@ function renderResults(reset = false, source = catalog) {
   if (countLabel.textContent !== status) countLabel.textContent = status;
   if (!hits.length) {
     const empty = el(fragment, "div", "emptySearch");
-    el(empty, "span", "", status);
-    if (!mine && query.length <= 48) {
-      button(empty, "makeFromSearch", "attach", msg("newLive"), () => newInvitation(query));
+    if (mine) button(empty, "makeFromSearch", "next", msg(matched ? "joinNow" : "myLive"), showMyLive);
+    else if (offersFailed || !inviteServer) el(empty, "span", "", msg("forumUnavailable"));
+    else if (!offersReady) el(empty, "span", "", msg("connecting"));
+    else {
+      const create = button(empty, "makeFromSearch", "attach", msg("startTopic"), () => newInvitation(query));
+      create.setAttribute("aria-haspopup", "dialog");
+      el(create, "span", "", query);
     }
   }
-  for (const { entry, matched } of hits) {
+  for (const { entry, matched: match } of hits) {
     const name = topicName(entry);
-    const row = button(fragment, "resultItem", "", "", () => {
-      if (view !== "lobby" || !searchActive) return;
-      if (entry.key) chooseOffer(entry, row);
-      else suggestInvitation(entry);
-    });
+    const own = isMine(entry);
+    const row = own
+      ? el(fragment, "div", "resultItem myInvitation")
+      : button(fragment, "resultItem", "", "", () => {
+          if (view === "lobby" && searchActive) chooseOffer(entry, row);
+        });
     row.dataset.result = entryKey(entry);
     if (savedKey === row.dataset.result) resultFocus = row;
-    const alt = liveSearchKey(matched) === liveSearchKey(name) ? "" : " · " + matched;
+    const alt = liveSearchKey(match) === liveSearchKey(name) ? "" : " · " + match;
     fillSearchResult(
       row,
       entry.board,
       name,
-      boardName(entry.board) + alt,
-      entry.key ? null : undefined,
+      own ? waitingLabel() : boardName(entry.board) + alt,
+      own ? undefined : null,
     );
   }
   resultList.replaceChildren(fragment);
+  syncStartTopic();
   resultList.scrollTop = scrollY;
   if (focused) (resultFocus || searchBox).focus({ preventScroll: true });
 }

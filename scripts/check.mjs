@@ -321,7 +321,7 @@ for (const [width, size] of [
     assert.deepEqual(seen, [...all]);
   }
 }
-console.log("Verified 112 Live topics, mixed and per-board titles, page boundaries and stable room keys.");
+console.log("Verified 112 lookup titles, board mappings, page boundaries and stable room keys.");
 
 const { createLiveSearch, liveSampleTitle } = runInNewContext(
   read("src", "live-search.js") + "\n({createLiveSearch,liveSampleTitle})",
@@ -367,17 +367,22 @@ const custom = { key: "named", board: 8, title: "A different book" };
 const sample = { key: "linked", board: 9, title: "迷宫饭", sample: "b9-37" };
 const allOffers = [live, custom, sample];
 for (const id of boardOrder) {
-  const scoped = liveBoardCatalog(id, allOffers, null, catalog, index.sampleFor);
+  const scoped = liveBoardCatalog(id, allOffers, null, null);
   assert.ok(scoped.every(e => id === null || e.board === id));
   const expected = allOffers.filter(e => id === null || e.board === id);
-  assert.deepEqual(Array.from(scoped.filter(e => e.key)), expected);
-  for (const e of expected) {
-    assert.ok(!scoped.some(row => row.subject && row.subject === index.sampleFor(e)));
-  }
-  const own = liveBoardCatalog(id, allOffers, live, catalog, index.sampleFor);
-  assert.ok(!own.some(e => e.key === live.key || e.subject === index.sampleFor(live)));
+  assert.deepEqual(Array.from(scoped), expected);
+  assert.equal(liveBoardCatalog(id, [], null, null).length, 0);
+  const own = liveBoardCatalog(id, [custom, sample], live, null);
+  assert.deepEqual(Array.from(own), expected);
+  assert.deepEqual(Array.from(liveBoardCatalog(id, allOffers, live, null)), expected);
+  assert.deepEqual(Array.from(liveBoardCatalog(id, allOffers, live, live)), expected.filter(e => e !== live));
 }
-console.log("Verified Live board order, scoped invitations, deduplication and waiting across boards.");
+assert.equal(liveBoardCatalog(null, popular, null, null).length, 0);
+assert.equal(index.find(liveBoardCatalog(null, [], null, null), "三体", "zh").length, 0);
+assert.equal(index.find(liveBoardCatalog(8, [], live, null), "Three-body", "en")[0].entry, live);
+assert.equal(livePage([], 390).items.length, 0);
+assert.equal(livePage([custom], 390).items.length, 1);
+console.log("Verified real Live tickets only, empty boards, own waiting card and matched ticket removal.");
 assert.equal(index.sampleFor(live), "b8-32");
 assert.equal(index.find([custom, ...popular, live], "three-body", "en")[0].entry, live);
 assert.equal(index.find([sample, ...popular], "Delicious in Dungeon", "zh")[0].entry, sample);

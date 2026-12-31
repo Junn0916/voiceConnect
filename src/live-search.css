@@ -213,12 +213,12 @@
   min-height: 61px;
   border-radius: 15px;
 }
-#sonora-paper .resultItem:hover,
+#sonora-paper button.resultItem:hover,
 #sonora-paper .resultItem:focus-visible {
   background: #f4f7fb;
   outline-offset: -2px;
 }
-#sonora-paper .resultItem:active {
+#sonora-paper button.resultItem:active {
   background: #eaf1fc;
 }
 #sonora-paper .resultSymbol {
@@ -287,6 +287,14 @@
   border-radius: 99px;
   padding: 8px 13px;
   gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+#sonora-paper .makeFromSearch span {
+  color: #405f91;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-left: 4px;
 }
 #sonora-paper .makeFromSearch svg {
   width: 15px;

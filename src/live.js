@@ -53,6 +53,8 @@ const privateLive = (() => {
   __INVITATIONS__;
   __LIVE_SEARCH_UI__;
   function syncControls() {
+    syncStartTopic();
+    if (view === "lobby") note.textContent = lobbyMessage();
     previousPage.setAttribute("aria-label", msg("prevPage"));
     nextPage.setAttribute("aria-label", msg("nextPage"));
     pager.hidden = view !== "lobby" || searchActive || !page || page.pages <= 1;
@@ -151,6 +153,8 @@ const privateLive = (() => {
   const topicName = (entry) => (entry.key ? inviteTitle(entry) : liveSampleTitle(entry, data()));
   let orbitTop = 96;
   const orbitCenter = () => orbitTop + (baseHeight - orbitTop) * 0.447;
+  const lobbyRadius = () => min(w >= 400 && w < 605 ? w * 0.13 : w * 0.119, baseHeight * 0.164, 125);
+  const underSphere = () => min(baseHeight - 92, orbitCenter() + lobbyRadius() * 1.42 + 49);
   let fringe = [];
   function renderPage(next) {
     page = next;
@@ -158,11 +162,12 @@ const privateLive = (() => {
     touch = null;
     cloud.replaceChildren();
     invitations = page.items.map((entry) => {
-      const item = button(cloud, "paper liveName", "", "", () => {
-        if (now() < blockTapUntil || view !== "lobby") return;
-        if (entry.key) chooseOffer(entry, item);
-        else suggestInvitation(entry);
-      });
+      const own = isMine(entry);
+      const item = own
+        ? el(cloud, "div", "paper liveName myInvitation")
+        : button(cloud, "paper liveName openInvitation", "", "", () => {
+            if (now() >= blockTapUntil && view === "lobby") chooseOffer(entry, item);
+          });
       item.addEventListener("pointerenter", (e) => {
         if (e.pointerType === "mouse") hovering = true;
       });
@@ -173,20 +178,13 @@ const privateLive = (() => {
       const face = el(item, "span", "details");
       const label = el(face, "span", "name", topicName(entry));
       item.title = label.textContent;
-      if (entry.key) {
-        item.classList.add("openInvitation");
-        const row = el(face, "span", "availableNow");
-        el(row, "i", "liveIcon");
-        el(row, "span", "", "Live");
-      } else {
-        const action = el(face, "span", "startLive");
-        action.append(icon("attach"));
-        el(action, "span", "", msg("newLive"));
-        item.setAttribute("aria-haspopup", "dialog");
-      }
-      return { entry, item, label };
+      const row = el(face, "span", "availableNow");
+      el(row, "i", "liveIcon");
+      const caption = el(row, "span", "", own ? waitingLabel() : "Live");
+      return { entry, item, label, caption };
     });
-    fringe = Array.from({ length: page.size === 6 ? 8 : 12 }, (_, i) =>
+    const accents = invitations.length < 2 ? 0 : min(invitations.length * 2, page.size === 6 ? 8 : 12);
+    fringe = Array.from({ length: accents }, (_, i) =>
       makeEcho(cloud, i, i),
     );
     syncControls();
@@ -216,6 +214,15 @@ const privateLive = (() => {
       h - center - cardH * 0.62 - (page.pages > 1 ? max(96, h * 0.07 + 57) : 42),
     );
     for (const [i, { item }] of invitations.entries()) {
+      // A lone invitation stays within reach below the particles, even on a narrow phone.
+      if (invitations.length === 1) {
+        const width = min(238, w - 42), height = 78;
+        item.style.width = width + "px";
+        item.style.height = height + "px";
+        const lift = motion() ? 4 * sin(orbit * 6) : 0;
+        poseCard(item, w * 0.5, underSphere() + lift, width, height, 1, 0, 0, 1);
+        continue;
+      }
       const a = (TAU * i) / invitations.length - orbit - PI * 0.5;
       const x = cos(a),
         y = sin(a),
@@ -257,11 +264,7 @@ const privateLive = (() => {
     if (view === "lobby") {
       x = w * 0.5;
       y = searchActive ? min((baseHeight + searchHeight - 23) * 0.5, baseHeight * 0.695) : orbitCenter();
-      radius = min(
-        searchActive ? w * 0.174 : w >= 400 && w < 605 ? w * 0.13 : w * 0.119,
-        baseHeight * (searchActive ? 0.142 : 0.164),
-        125,
-      );
+      radius = searchActive ? min(w * 0.174, baseHeight * 0.142, 125) : lobbyRadius();
     } else if (view === "room") {
       x = w * 0.5;
       y = clamp(baseHeight * 0.17, 91, 135);
@@ -285,6 +288,7 @@ const privateLive = (() => {
     if (!active()) return;
     if (view === "lobby") {
       orbitTop = searchPanel.offsetTop + boardStrip.offsetTop + boardStrip.offsetHeight + 4;
+      startTopic.style.top = underSphere() + "px";
       drawOrbit(now(), 0);
     } else {
       conversation.style.setProperty(
@@ -485,8 +489,7 @@ const privateLive = (() => {
     liveBack.setAttribute("aria-label", $(".back span").textContent);
     for (const inv of invitations) {
       inv.item.title = inv.label.textContent = topicName(inv.entry);
-      const caption = $(".startLive span", inv.item);
-      if (caption) caption.textContent = msg("newLive");
+      inv.caption.textContent = isMine(inv.entry) ? waitingLabel() : "Live";
     }
     syncControls();
     if (view === "lobby") {

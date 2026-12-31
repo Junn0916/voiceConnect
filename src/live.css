@@ -101,39 +101,48 @@
   line-height: 1.26;
   text-wrap: pretty;
 }
-#sonora-paper .startLive {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  color: #536d92;
-  max-width: 100%;
+#sonora-paper .startTopic {
+  position: absolute;
+  left: 50%;
+  translate: -50% -50%;
+  z-index: 6;
+  height: 44px;
+  padding: 0 21px;
+  font-size: 14px;
+  gap: 8px;
 }
-#sonora-paper .startLive span {
+#sonora-paper .liveName.myInvitation {
+  border-color: #cbdcf7;
+  background: #fafcff;
+}
+#sonora-paper .myInvitation .availableNow,
+#sonora-paper .myInvitation .resultHint {
+  color: #3764aa;
+}
+#sonora-paper .myInvitation .liveIcon {
+  background: #467cdc;
+}
+#sonora-paper .liveName.myInvitation .availableNow {
+  max-width: 100%;
+  font-size: clamp(10px, 1.5cqw, 11.5px);
+}
+#sonora-paper .liveName.myInvitation .availableNow span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-#sonora-paper .startLive svg {
-  width: 13px;
-  height: 13px;
+#sonora-paper .liveName.myInvitation .liveIcon {
   flex: none;
-}
-#sonora-paper .liveName:hover .startLive {
-  color: #2256a4;
 }
 #sonora-paper .liveCloud .echo {
   filter: blur(1px);
 }
-#sonora-paper .paper.liveName:is(:hover, :focus-visible) {
+#sonora-paper button.paper.liveName:is(:hover, :focus-visible) {
   scale: 1.046;
   border-color: #b8c9dd;
   box-shadow:
     0 9px 28px #14396911,
     0 2px 6px #13376808;
-}
-#sonora-paper .liveName:is(:hover, :focus-visible) .pwave {
-  opacity: 1;
 }
 #sonora-paper .liveName.openInvitation {
   border-color: #c6e4d9;
@@ -735,10 +744,6 @@
   }
   #sonora-paper .liveName .name {
     font-size: clamp(11px, 3.1cqw, 13px);
-  }
-  #sonora-paper .liveName .pwave {
-    width: 43px;
-    height: 12px;
   }
   #sonora-paper .waitingCard {
     width: min(190px, 52cqw);

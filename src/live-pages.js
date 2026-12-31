@@ -58,12 +58,13 @@ function liveBoardOrder(sections) {
   return [null, ...sections.map((_, id) => id).sort((a, b) => priority(a) - priority(b))];
 }
 
-function liveBoardCatalog(board, offers, mine, catalogFor, sampleFor) {
-  const waiting = offers.filter(e => e.key !== mine?.key && (board === null || e.board === board));
-  // A waiting person replaces the matching create action, including your own invitation.
-  const represented = new Set(waiting.map(sampleFor));
-  if (mine) represented.add(sampleFor(mine));
-  return [...waiting, ...catalogFor(board).filter(e => !represented.has(e.subject))];
+// A public card requires a real open ticket. The server omits the host's own
+// ticket, so add it once for the host, and only until a guest is matched.
+function liveBoardCatalog(board, offers, mine, matched) {
+  const inScope = (entry) => board === null || entry.board === board;
+  const waiting = offers.filter(e => e.key && e.key !== mine?.key && inScope(e));
+  if (mine?.key && !matched && inScope(mine)) waiting.unshift(mine);
+  return waiting;
 }
 
 function livePageSize(width) {

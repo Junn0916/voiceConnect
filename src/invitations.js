@@ -5,7 +5,10 @@ const cloudLobby = forum && !(localPairs && new URLSearchParams(location.search)
   ? createCloudLobby(liveApi(backend, forum.identify), receiveOffer, () => view === "home" || view === "lobby")
   : null;
 const inviteServer = !!cloudLobby || localPairs;
-const lobbyMessage = () => msg(inviteServer ? "cloudLive" : "forumUnavailable");
+const lobbyMessage = () => {
+  if (!inviteServer || offersFailed) return msg("forumUnavailable");
+  return mine || searchActive || !catalog.length ? "" : msg("cloudLive");
+};
 const actions = $(".liveActions"),
   addLive = $(".newLive"),
   newDialog = $(".createLiveDialog");
@@ -14,6 +17,8 @@ const pin = $(".waitingCard"),
   cancelWait = $(".cancelWait");
 let socket = null,
   offers = [],
+  offersReady = false,
+  offersFailed = false,
   mine = null,
   matched = null,
   joining = null,
@@ -25,7 +30,33 @@ function inviteTitle(entry) {
   const base = baseEntry(entry);
   return base ? topicName(base) : entry.title;
 }
-const scopeCatalog = () => liveBoardCatalog(board, offers, mine, catalogFor, searchIndex.sampleFor);
+const scopeCatalog = () => liveBoardCatalog(board, offers, mine, matched);
+const isMine = (entry) => !!mine && entry.key === mine.key;
+const waitingLabel = () => msg("myLive") + " · " + msg("waitShort");
+function showMyLive() {
+  if (matched) return enterMatch(anchorCenter(pin));
+  if (!mine || view !== "lobby") return;
+  if (searchActive) resetSearch();
+  if (board !== mine.board) selectLiveBoard(mine.board);
+  if (page?.offset) movePage(livePage(catalog, w), -1);
+}
+const startTopic = button(lobby, "startTopic pill", "", "", () => {
+  if (mine) showMyLive();
+  else newInvitation();
+});
+function syncStartTopic() {
+  const empty = view === "lobby" && !searchActive && !catalog.length && offersReady && !offersFailed;
+  startTopic.hidden = !empty;
+  addLive.hidden = view !== "lobby" || !!mine || empty || (searchActive && !!$(".makeFromSearch", resultList));
+  if (!empty) return;
+  if (mine) {
+    titleBtn(startTopic, "next", msg(matched ? "joinNow" : "myLive"));
+    startTopic.removeAttribute("aria-haspopup");
+  } else {
+    titleBtn(startTopic, "attach", msg("startTopic"));
+    startTopic.setAttribute("aria-haspopup", "dialog");
+  }
+}
 function refreshOffers() {
   if (view === "home") {
     buildDeck();
@@ -38,19 +69,21 @@ function refreshOffers() {
   const next = scopeCatalog();
   if (searchActive) renderResults(false, next);
   if (
+    page &&
     next.length === catalog.length &&
-    next.every((entry, i) => (entry.key || entry.subject) === (catalog[i].key || catalog[i].subject))
-  )
+    next.every((entry, i) => entry.key === catalog[i].key && (entry === mine) === (catalog[i] === mine))
+  ) {
+    syncStartTopic();
+    note.textContent = lobbyMessage();
     return;
+  }
   const focused = invitations.find((inv) => inv.item === document.activeElement)?.entry;
   catalog = next;
   clearDeparture();
   renderPage(livePage(catalog, w, page?.offset));
   drawOrbit(now(), 0);
   if (focused) {
-    const current = invitations.find((inv) =>
-      inv.entry.key ? inv.entry.key === focused.key : inv.entry === focused,
-    );
+    const current = invitations.find((inv) => inv.entry.key === focused.key);
     (current?.item || lobby).focus({ preventScroll: true });
   }
   pulse(10);
@@ -62,7 +95,7 @@ function syncPin() {
   const visible = mine && !(view === "room" && selected?.key === mine.key);
   root.classList.toggle("hasInvitation", !!visible);
   actions.hidden = !visible && view !== "lobby";
-  addLive.hidden = !!visible || view !== "lobby";
+  syncStartTopic();
   pin.hidden = !visible;
   privacy.hidden = view !== "room" || !!visible;
   titleBtn(addLive, "attach", msg("newLive"));
@@ -133,7 +166,7 @@ function offerCreated(entry) {
   mine = entry;
   if (newDialog.open) newDialog.close();
   if (view === "lobby" && searchActive) resetSearch();
-  if (view === "lobby") note.textContent = lobbyMessage();
+  if (view === "lobby") page = null;
   refreshOffers();
   syncPin();
   if (view === "room") refreshControls();
@@ -148,6 +181,7 @@ function connectOffers() {
   socket.addEventListener("close", () => {
     socket = null;
     offers = [];
+    offersFailed = true;
     if (mine || joining || pendingOffer) offerStopped("pairError");
     refreshOffers();
     if (!leavingPage) reconnect = setTimeout(connectOffers, 2200);
@@ -156,10 +190,14 @@ function connectOffers() {
 function receiveOffer({ type, entries, entry, guest }) {
   if (leavingPage) return;
   if (type === "unavailable") {
+    offersFailed = true;
+    syncStartTopic();
     if (view === "lobby") note.textContent = msg("forumUnavailable");
     return;
   }
   if (type === "offers") {
+    offersReady = true;
+    offersFailed = false;
     offers = entries;
     refreshOffers();
   } else if (type === "waiting") {
@@ -169,8 +207,10 @@ function receiveOffer({ type, entries, entry, guest }) {
     const previous = joining;
     if (newDialog.open) newDialog.close();
     entry.first = !guest;
+    offers = offers.filter(offer => offer.key !== entry.key);
     mine = matched = entry;
     joining = pendingOffer = null;
+    if (!guest) refreshOffers();
     syncPin();
     if (guest && (view === "lobby" || (view === "room" && selected.subject === entry.sample))) {
       enterMatch(previous?.from || anchorCenter(pin));
@@ -187,6 +227,7 @@ function postOffer(board, title, sample) {
   if (!inviteServer || !sendOffer(pendingOffer)) offerStopped("pairError");
 }
 function chooseOffer(entry, item) {
+  if (isMine(entry)) return;
   if (mine) {
     if (motion()) enter(pin, -6, 0, 235);
     note.textContent = msg("waitFirst");
@@ -196,21 +237,14 @@ function chooseOffer(entry, item) {
   joining = { key: entry.key, from: anchorCenter(item) };
   if (!sendOffer({ type: "join", key: entry.key })) offerStopped("pairError");
 }
-function suggestInvitation(entry) {
-  if (mine) {
-    note.textContent = msg("waitFirst");
-    if (motion()) enter(pin, -6, 0, 235);
-    return;
-  }
-  newInvitation(topicName(entry), entry.board);
-}
-function newInvitation(prefill = "", suggestedBoard = null) {
+function newInvitation(prefill = "") {
   if (view !== "lobby" || mine || pendingOffer || joining) return;
   newDialog.replaceChildren();
   button(newDialog, "dismiss", "cross", "", () => newDialog.close(), msg("close"));
   el(newDialog, "h2", "", msg("newLive")).id = "vc-new-live";
   const form = el(newDialog, "form", "liveForm");
-  let chosen = board ?? suggestedBoard ?? 1;
+  const known = prefill ? sections.findIndex((_, id) => searchIndex.titleSubject(id, prefill)) : -1;
+  let chosen = board ?? (known >= 0 ? known : 1);
   if (board === null) {
     const choices = el(form, "fieldset", "pickBoard");
     el(choices, "legend", "", msg("community"));
@@ -240,7 +274,7 @@ function newInvitation(prefill = "", suggestedBoard = null) {
   function nameInput() {
     const { field } = sections[chosen];
     caption.textContent = msg(field);
-    input.placeholder = field === "title" ? msg("titleHint") : topicName(catalogFor(chosen)[0]);
+    input.placeholder = msg("titleHint");
   }
   nameInput();
   const error = el(form, "div", "dialogError");
@@ -249,8 +283,13 @@ function newInvitation(prefill = "", suggestedBoard = null) {
   el(footer, "span", "", cloudLobby ? msg("publicInvite") : msg("privateLabel") + " · " + msg("localOnly"));
   const submit = button(footer, "pill", "", msg("createLive"));
   submit.type = "submit";
-  submit.disabled = !input.value.trim();
-  input.addEventListener("input", () => (submit.disabled = !input.value.trim()));
+  function validateTitle() {
+    const length = input.value.trim().length;
+    submit.disabled = !length || length > input.maxLength;
+    error.textContent = length > input.maxLength ? length + " / " + input.maxLength : "";
+  }
+  validateTitle();
+  input.addEventListener("input", validateTitle);
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     if (submit.disabled || !input.value.trim()) return;
@@ -262,9 +301,7 @@ function newInvitation(prefill = "", suggestedBoard = null) {
   input.focus({ preventScroll: true });
   if (motion()) enter(newDialog, 8, 0, 210);
 }
-addLive.addEventListener("click", () =>
-  newInvitation(searchActive && searchBox.value.trim().length <= 48 ? searchBox.value.trim() : ""),
-);
+addLive.addEventListener("click", () => newInvitation(searchActive ? searchBox.value.trim() : ""));
 newDialog.addEventListener("close", () => {
   if (cloudLobby && pendingOffer) cancelInvitation();
 });
