@@ -237,24 +237,66 @@
   }
 }
 #sonora-paper .world.showsUsage .budget {
-  width: clamp(210px, 30cqw, 247px);
-  gap: 7px;
+  width: clamp(235px, 34cqw, 284px);
+  flex-direction: row;
+  gap: 2px;
+  min-height: 51px;
+  align-items: center;
+  text-align: start;
+  padding: 1px 4px 1px 0;
+}
+#sonora-paper .world.showsUsage .liveSearch .budget {
+  position: relative;
+  transform: none;
+  align-self: center;
+  left: auto !important;
+  top: auto !important;
+  width: min(278px, 100cqw - 34px);
+  margin: -4px 0 0;
+}
+#sonora-paper .quotaFlame {
+  display: block;
+  width: 58px;
+  height: 62px;
+  margin: -7px 0 -4px -7px;
+  pointer-events: none;
+}
+#sonora-paper .quotaTracks {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 10px;
+  padding: 6px 0;
+}
+#sonora-paper .quotaRow {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
 }
 #sonora-paper .personalBudget .meter {
+  height: 4px;
+  background: #eaf0f9;
+  --fill: linear-gradient(90deg, #80baff, #347cff 75%, #1c63df);
+}
+#sonora-paper .personalRow .meter {
   --fill: linear-gradient(90deg, #83d8c2, #30a58a 72%, #15806d);
 }
-#sonora-paper .personalBudget.lowQuota .meter {
+#sonora-paper .personalRow.lowQuota .meter {
   --fill: linear-gradient(90deg, #e7bf73, #c17d30);
 }
-#sonora-paper .personalBudget .personalTitle {
+#sonora-paper .personalTitle,
+#sonora-paper .sharedTitle {
   color: #286c60;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#sonora-paper .personalBudget:hover strong,
-#sonora-paper .personalBudget:hover .personalTitle {
-  color: #097e68;
+#sonora-paper .sharedTitle {
+  color: #345f9f;
+  font-weight: 520;
+}
+#sonora-paper .personalBudget:hover strong {
+  color: #23579a;
 }
 #sonora-paper .personalBudget .budgetValues strong {
   font-feature-settings: "tnum";
@@ -269,10 +311,13 @@
 }
 @container (max-width:595px) {
   #sonora-paper .world.showsUsage .budget {
-    width: 224px;
+    width: min(278px, 100cqw - 34px);
   }
   #sonora-paper .world.showsUsage[data-view="thread"] .thread {
-    top: 267px;
+    top: 275px;
+  }
+  #sonora-paper .world.twoQuotas[data-view="thread"] .thread {
+    top: 302px;
   }
 }
 

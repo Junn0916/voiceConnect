@@ -3,15 +3,17 @@ const liveLeaseMs = 90000; // Same deadline as sonora_private.live_action.
 // pagehide cannot wait for the SDK's asynchronous session lookup. Keep the
 // headers from this tab's latest authenticated Live RPC in memory so cancelling
 // can start synchronously. The destination and operation are fixed.
-export function liveTransport(base, transport) {
-  const endpoint = base + "/rest/v1/rpc/sonora_live";
+export function liveTransport(base, transport, echoRoom = false) {
+  const endpoint = base + "/rest/v1/rpc/" + (echoRoom ? "sonora_echo_room" : "sonora_live");
+  const close = echoRoom ? "leave" : "cancel";
+  const active = echoRoom ? ["enter", "pulse"] : ["create", "join", "pulse"];
   let prepared;
   function request(input, init) {
     if (String(input) === endpoint && init?.method === "POST" && typeof init.body === "string") {
       const { operation, instance } = JSON.parse(init.body);
-      if (instance && ["create", "join", "pulse"].includes(operation))
+      if (instance && active.includes(operation))
         prepared = { instance, headers: new Headers(init.headers) };
-      if (operation === "cancel") return transport(input, { ...init, keepalive: true });
+      if (operation === close) return transport(input, { ...init, keepalive: true });
     }
     return transport(input, init);
   }
@@ -22,7 +24,7 @@ export function liveTransport(base, transport) {
     return transport(endpoint, {
       method: "POST", headers, keepalive: true, credentials: "omit", redirect: "error",
       referrerPolicy: "no-referrer", cache: "no-store",
-      body: JSON.stringify({ operation: "cancel", instance, target: key }),
+      body: JSON.stringify({ operation: close, instance, target: key }),
     });
   }
   function clear(instance) {

@@ -60,7 +60,7 @@ const personal = (() => {
     linked = busy = false;
     clearDirect();
   }
-  // Settle the original browser's reservation once. Expiry preserves the public recordings.
+  // Closing the globe never settles a still-active translation pledge.
   async function releaseShare(share) {
     if (!securePage) return;
     const released = await dailyLedger().release(Date.parse(share.ends_at), share.allowance, share.spent);

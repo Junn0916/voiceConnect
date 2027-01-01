@@ -472,8 +472,81 @@ send.onclick = async () => {
 $(".echoCancel", sheet).onclick = closeComposer;
 compose.onclick = startComposer;
 $(".echoBack", dialog).onclick = () => dialog.close();
-function openRoom(s, write) {
-  if (!visible(s) || privateLive.active() || view === "editor") return;
+let hostRoom = null, openingRoom = false, hostTimer;
+async function hostAction(host, operation) {
+  const { data, error } = await backend.rpc("sonora_echo_room", {
+    operation, target: host.id, instance: host.instance,
+  }).abortSignal(AbortSignal.timeout(9000));
+  if (error) throw error;
+  return data;
+}
+async function renewRoom() {
+  const host = hostRoom;
+  if (!host || !dialog.open || host.pending) return;
+  host.pending = true;
+  try {
+    const state = await hostAction(host, "pulse");
+    if (host === hostRoom && state !== "open") {
+      hostRoom = null;
+      if (state === "closed") closedRooms.add(host.id);
+      dialog.close();
+      refresh();
+    }
+  } catch {
+    // Only renew while this tab still hosts the room. The server expires
+    // the lease if the tab disappears or cannot reconnect in time.
+  } finally {
+    host.pending = false;
+    if (host !== hostRoom) echoRequests.clear(host.instance);
+  }
+}
+function leaveHostedRoom() {
+  clearInterval(hostTimer);
+  const host = hostRoom;
+  hostRoom = null;
+  if (!host) return;
+  if (closedRooms.has(host.id)) {
+    echoRequests.clear(host.instance);
+    return;
+  }
+  closedRooms.add(host.id);
+  // Start the authenticated keepalive request synchronously during pagehide.
+  // A normal exit can retry via the SDK. Neither path stops the pledge.
+  (async () => {
+    try {
+      const response = await echoRequests.cancel(host.instance, host.id);
+      if (response?.ok) return;
+    } catch {}
+    await hostAction(host, "leave");
+  })().catch(() => {}).finally(refresh);
+}
+async function openRoom(s, write) {
+  if (openingRoom || dialog.open || !visible(s) || view === "room" || view === "editor") return;
+  if (owned?.id === s.id) {
+    openingRoom = true;
+    const host = { id: s.id, instance: crypto.randomUUID() };
+    try {
+      const state = await hostAction(host, "enter");
+      if (state !== "open") {
+        if (state === "closed") closedRooms.add(s.id);
+        if (state === "busy") window.alert(tr("hostBusy"));
+        refresh();
+        return;
+      }
+      hostRoom = host;
+      if (!supportDialog.open || !visible(s) || view === "room") {
+        leaveHostedRoom();
+        return;
+      }
+      hostTimer = setInterval(renewRoom, 22000);
+    } catch {
+      if (supportDialog.open) window.alert(msg("forumUnavailable"));
+      return;
+    } finally {
+      if (host !== hostRoom) echoRequests.clear(host.instance);
+      openingRoom = false;
+    }
+  }
   if (supportDialog.open) supportDialog.close();
   stopAudio();
   seqRun = false;
@@ -490,7 +563,10 @@ function openRoom(s, write) {
   card.hidden = sheet.hidden = true;
   dialog.showModal();
   dialog.scrollTop = 0;
-  $(".echoBack", dialog).setAttribute("aria-label", msg("back"));
+  $(".echoBack", dialog).setAttribute("aria-label", msg(hostRoom ? "leave" : "back"));
+  const policy = $(".we-host-policy", dialog);
+  policy.hidden = !hostRoom;
+  policy.textContent = hostRoom ? tr("hostExit") : "";
   $(".echoTitle", dialog).textContent = tr("world");
   headline.textContent = anonymous(s);
   roomActions();
@@ -512,6 +588,7 @@ function openRoom(s, write) {
   syncRoom();
 }
 function exitRoom() {
+  leaveHostedRoom();
   delivery = null;
   stopPlayer();
   stopCapture();
@@ -520,6 +597,12 @@ function exitRoom() {
   news = [];
   roomVersion++;
   rows = [];
+  original = [];
+  translation = [];
+  lastText = lastTarget = "";
+  $(".we-caption", card).textContent = $(".we-trans", card).textContent = "";
+  card.hidden = true;
+  world?.setPoints([]);
   currentRoom = null;
   clip = null;
   audioQueue.clear();
@@ -536,10 +619,12 @@ document.addEventListener("visibilitychange", () => {
     if (recording || pendingMic) resetCapture();
     else stopCapture();
   } else {
+    renewRoom();
     syncRoom();
     world.layout();
   }
 });
 window.addEventListener("pagehide", () => {
+  leaveHostedRoom();
   if (dialog.open) dialog.close();
 });

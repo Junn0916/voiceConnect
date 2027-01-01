@@ -85,6 +85,16 @@ try {
   await db.exec(readFileSync(
     new URL("../supabase/migrations/20261231103242_sonora_two_hour_shares.sql", import.meta.url), "utf8",
   ));
+  await db.exec(`
+    create schema auth;
+    create function auth.uid() returns uuid language sql stable as $$
+      select nullif(current_setting('test.actor',true),'')::uuid
+    $$;
+    grant usage on schema sonora_private to authenticated;
+  `);
+  await db.exec(readFileSync(
+    new URL("../supabase/migrations/20270101041025_sonora_echo_room_lifetime.sql", import.meta.url), "utf8",
+  ));
   await db.exec("set role service_role");
   const create = {
     op: "create",
@@ -183,6 +193,61 @@ try {
     [share],
   );
   assert.ok(replay.rows[0].size > 1000);
+  // Only the sponsor's hosting tab may close the globe. The resulting
+  // tombstone must reject new and already in-flight thanks, never translations.
+  const host = uid(), room = uid(), instance = uid(), late = uid(), job = uid();
+  const control = async (actor, op, tab=instance, id=room) => {
+    await db.exec("set role authenticated");
+    await db.query("select set_config('test.actor',$1,false)", [actor]);
+    const result = await db.query("select public.sonora_echo_room($1,$2,$3) as state",[op,tab,id]);
+    return result.rows[0].state;
+  };
+  await assert.rejects(db.query("select public.sonora_echo_room('leave',$1,$2)",[instance,share]), /permission denied/);
+  await db.exec("set role service_role");
+  const pledge = await invoke(host,{...create,id:room});
+  assert.equal(await control(host,"enter"),"open");
+  assert.equal(await control(guest,"leave"),"closed");
+  assert.equal(await control(host,"leave",uid()),"busy");
+  assert.equal(await control(host,"pulse"),"open");
+  await assert.rejects(db.query("select sonora_private.close_echo_room($1,false)",[room]), /permission denied/);
+  await db.exec("set role service_role");
+  const clip = await invoke(guest,{...makeEcho,id:room},19200);
+  assert.ok(clip.id);
+  await rpc("thank",late,room,{job,ms:400});
+  assert.equal(await control(host,"leave"),"closed");
+  assert.equal(await control(host,"enter"),"closed");
+  assert.equal(await control(host,"leave"),"closed");
+  await db.exec("set role service_role");
+  await assert.rejects(rpc("finish",late,room,{job,lang:"zh",audio:"x".repeat(400),original:"a",translated:"b"}),/expired/);
+  await rpc("fail",late,room,{job,unused:false});
+  assert.equal((await invoke(uid(),{...makeEcho,id:room},19200,noCall)).error,"expired");
+  assert.equal((await db.query("select * from public.sonora_echoes where share_id=$1",[room])).rows.length,0);
+  assert.equal((await db.query("select * from public.sonora_echo_audio where id=$1",[clip.id])).rows.length,0);
+  const state = (await rpc("mine",host,null)).shares[0];
+  assert.ok(state.room_closed && !state.stopped && !state.settled);
+  assert.equal(state.voices,0);
+  assert.equal(state.spent,800);
+  for (const key of ["authorized_until","ends_at","allowance"]) assert.equal(state[key],pledge[key]);
+  assert.equal((await invoke(guest,{op:"translate",id:room,lang:"zh"},19200)).text,"谢谢。");
+  assert.equal((await rpc("mine",host,null)).shares[0].spent,1200);
+  assert.equal((await invoke(host,{op:"stop",id:room})).stopped,true);
+  const lost = uid(), gone = uid();
+  await invoke(lost,{...create,id:gone});
+  assert.equal(await control(lost,"enter",instance,gone),"open");
+  await db.exec("reset role");
+  await db.query("select sonora_private.close_echo_room($1,true)",[gone]);
+  assert.equal(await control(lost,"pulse",instance,gone),"open");
+  await db.exec("reset role");
+  await db.query("update sonora_private.sponsors set room_until=now()-interval '1 second' where share_id=$1",[gone]);
+  await db.exec("set role service_role");
+  assert.equal((await invoke(guest,{...makeEcho,id:gone},19200,noCall)).error,"expired");
+  await db.exec("reset role");
+  await db.query("select sonora_private.close_echo_room($1,true)",[gone]);
+  assert.equal(await control(lost,"pulse",instance,gone),"closed");
+  await db.exec("set role service_role");
+  assert.equal((await invoke(guest,{op:"translate",id:gone,lang:"zh"},19200)).text,"谢谢。");
+  await invoke(lost,{op:"stop",id:gone});
+  console.log("World Echoes: host-only exit, cascade, timeout, late delivery and continued translation verified.");
   await db.exec("set role service_role");
   await invoke(other,{op:"stop",id:share});
   assert.equal((await invoke(owner, { op: "stop", id: sid })).stopped, true);

@@ -90,7 +90,7 @@ function layout(inBrowser) {
     .replace("__ECHO_STRINGS__", () => JSON.stringify(data("src","echo-ui.json")))
     .replace("__COUNTRIES__", () => JSON.stringify(data("src","country-centers.json")))
     .replace("__EARTH__", () => load("src","earth.b64").trim())
-    .replace("__PERSONAL__", () => load("src", "personal.js"))
+    .replace("__PERSONAL__", () => load("src", "quota-flame.mjs").replace(/^export /gm, "") + "\n" + load("src", "personal.js"))
     .replace("__DAY_ALLOWANCE__", () => load("src", "day-allowance.js"))
     .replace("__DIRECT_TRANSLATION__", () => load("src", "direct-translation.js"))
     .replace("__PERSONAL_DIRECT__", () => load("src", "personal-direct.js"))

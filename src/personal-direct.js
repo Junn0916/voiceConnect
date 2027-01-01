@@ -364,52 +364,60 @@ async function requestDirect(post, output, line) {
   }
 }
 
-// Display only the user’s local allowance. No account balance is inferred.
+// Site-wide pledges and this browser's personal allowance are separate clocks.
 let quotaRelayout = false;
 let quotaExpiry;
+const showFlame = createQuotaFlame($(".quotaFlame", personalBudget), reduce);
 function syncPersonalBudget() {
-  const onStage = view === "list" || view === "thread";
+  const onStage = view === "list" || view === "thread" || view === "lobby";
   let data = grantSession;
   if (!data && onStage) {
-    try {
-      data = dailyLedger().current();
-    } catch {}
+    try { data = dailyLedger().current(); } catch {}
   }
-  const visible = !!data && onStage && Date.now() < data.until;
-  const changed = personalBudget.hidden === visible;
+  const personalRow = $(".personalRow", personalBudget);
+  const own = !!data && Date.now() < data.until;
+  const visible = onStage && (!!backend || own);
+  const shared = worldEchoes.quota();
+  showFlame(visible, shared);
+  const changed = personalBudget.hidden === visible || personalRow.hidden === own;
   personalBudget.hidden = !visible;
+  personalRow.hidden = !own;
   scene.classList.toggle("showsUsage", visible);
+  scene.classList.toggle("twoQuotas", visible && own);
   if (changed && w && !quotaRelayout) {
     quotaRelayout = true;
-    queueMicrotask(() => {
-      quotaRelayout = false;
-      measure();
-    });
+    queueMicrotask(() => { quotaRelayout = false; measure(); });
   }
   clearTimeout(quotaExpiry);
   if (!visible) return;
-  if (!grantSession)
-    quotaExpiry = setTimeout(syncPersonalBudget, Math.max(10, data.until - Date.now() + 20));
-  const time = quotaTime(data.left);
-  const limit = msg("apiHours", data.maximum / hourMs);
-  const tag = $("small", personalBudget);
-  const tagName = !grantSession ? "apiUnlinked" : "";
-  tag.hidden = !tagName;
-  tag.textContent = tagName ? msg(tagName) : "";
-  $(".personalTitle", personalBudget).textContent = msg("personalQuota");
-  $("strong", personalBudget).textContent = time;
-  $(".budgetMax", personalBudget).textContent = " / " + limit;
-  const meter = $(".meter", personalBudget);
-  meter.max = data.maximum;
-  meter.value = data.left;
-  meter.setAttribute("aria-label", msg("audioRemaining"));
-  meter.setAttribute("aria-valuetext", time + " / " + limit);
-  personalBudget.setAttribute(
-    "aria-label",
-    [msg("personalApi"), msg("audioRemaining"), time + " / " + limit, tag.textContent]
-      .filter(Boolean)
-      .join(" · "),
-  );
-  personalBudget.classList.toggle("lowQuota", data.left / data.maximum < 0.1);
+  const names = [];
+  function renderMeter(row, label, allowance, total, note = "") {
+    const value = allowance ? quotaTime(allowance.left) : "—";
+    $("strong", row).textContent = value;
+    $(".budgetMax", row).textContent = total ? " / " + total : "";
+    const meter = $(".meter", row);
+    meter.max = allowance?.maximum || 1;
+    meter.value = allowance?.left || 0;
+    const text = value + (total ? " / " + total : "");
+    meter.setAttribute("aria-label", label);
+    meter.setAttribute("aria-valuetext", text);
+    names.push([label, text, note].filter(Boolean).join(" · "));
+  }
+  const sharedRow = $(".sharedRow", personalBudget);
+  const label = worldEchoes.quotaLabel();
+  $(".sharedTitle", sharedRow).textContent = label;
+  renderMeter(sharedRow, label, shared, shared?.maximum ? quotaTime(shared.maximum) : "");
+  if (own) {
+    if (!grantSession)
+      quotaExpiry = setTimeout(syncPersonalBudget, Math.max(10, data.until - Date.now() + 20));
+    const tag = $("small", personalRow);
+    tag.hidden = !!grantSession;
+    tag.textContent = grantSession ? "" : msg("apiUnlinked");
+    $(".personalTitle", personalRow).textContent = msg("personalQuota");
+    renderMeter(personalRow, msg("personalQuota"), data, msg("apiHours", data.maximum / hourMs), tag.textContent);
+    personalRow.classList.toggle("lowQuota", data.left / data.maximum < 0.1);
+  }
+  personalBudget.title = names.join("\n");
+  personalBudget.setAttribute("aria-label", names.join(" · "));
 }
 personalBudget.addEventListener("click", openPanel);

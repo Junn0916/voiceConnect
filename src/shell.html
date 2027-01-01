@@ -72,11 +72,23 @@
       __TOPIC_FIELD__
     </div>
     <button class="budget personalBudget cursor-interaction" type="button" aria-haspopup="dialog" hidden>
-      <span class="budgetLabel">
-        <span class="personalTitle"></span><small></small>
-        <span class="budgetValues"><strong></strong><span class="budgetMax"></span></span>
+      <canvas class="quotaFlame" width="192" height="204" aria-hidden="true"></canvas>
+      <span class="quotaTracks">
+        <span class="quotaRow sharedRow">
+          <span class="budgetLabel">
+            <span class="sharedTitle"></span>
+            <span class="budgetValues"><strong></strong><span class="budgetMax"></span></span>
+          </span>
+          <progress class="meter" value="0" max="1"></progress>
+        </span>
+        <span class="quotaRow personalRow" hidden>
+          <span class="budgetLabel">
+            <span class="personalTitle"></span><small></small>
+            <span class="budgetValues"><strong></strong><span class="budgetMax"></span></span>
+          </span>
+          <progress class="meter" value="0" max="1"></progress>
+        </span>
       </span>
-      <progress class="meter" value="0" max="1"></progress>
     </button>
     <div class="aside" hidden><div class="slogan"></div><div class="note"></div></div>
     <div class="thread" hidden><div class="inside"></div></div>
@@ -101,6 +113,7 @@
       <button type="button" class="echoWrite pill"></button>
     </div>
     <div class="we-signal" role="status"></div>
+    <p class="we-host-policy" hidden></p>
     <h2 id="echo-title" class="echoTitle"></h2>
     <div class="we-now" role="status"></div>
     <section class="echoComposer" hidden>

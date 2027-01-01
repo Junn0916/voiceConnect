@@ -69,6 +69,10 @@ const personalBudget = $(".personalBudget");
 __PERSONAL__;
 function budgetLayout() {
   worldEchoes.present();
+  const inLive = view === "lobby";
+  if (inLive && personalBudget.parentNode !== $(".liveSearch"))
+    $(".liveBoards").after(personalBudget);
+  else if (!inLive && personalBudget.parentNode !== scene) scene.insertBefore(personalBudget, aside);
   const onStage = view === "list" || view === "thread";
   personal.sync();
   if (!onStage) return;
@@ -82,7 +86,7 @@ function budgetLayout() {
   personalBudget.style.left = x + "px";
   personalBudget.style.top = y + "px";
   aside.style.left = x - w * 0.185 + "px";
-  aside.style.top = y + (personalBudget.hidden ? 0 : 52) + 12 + "px";
+  aside.style.top = y + personalBudget.offsetHeight + 12 + "px";
 }
 function openPanel() {
   worldEchoes.refresh();

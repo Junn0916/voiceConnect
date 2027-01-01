@@ -24,7 +24,11 @@ const worldEchoes = (() => {
     sheet = $(".echoComposer");
   const available = (s) =>
     !!s && !s.stopped && Date.parse(s.authorized_until) > Date.now() && s.spent < s.allowance;
-  const visible = (s) => !!s && !s.stopped && Date.parse(s.ends_at) > Date.now();
+  const closedRooms = new Set();
+  const visible = (s) => !!s && !s.stopped && !s.room_closed && !closedRooms.has(s.id) &&
+    Date.parse(s.ends_at) > Date.now();
+  const tally = createSharedQuota();
+  let quotaReady = false;
   const ignored = new Set(),
     sent = new Set();
   let deadlineTimer;
@@ -70,7 +74,7 @@ const worldEchoes = (() => {
     return Int16Array.from(samples, (v) => round(clamp(v, -1, 1) * 32767)).buffer;
   }
   function present() {
-    const share = offers.find((s) => s.id !== owned?.id && available(s) && !ignored.has(s.id));
+    const share = offers.find((s) => s.id !== owned?.id && available(s) && visible(s) && !ignored.has(s.id));
     const key =
       share && ["home", "list", "thread"].includes(view) && !privateLive.active() && !dialog.open
         ? [share.id, locale, share.voices >= 100, sent.has(share.id)].join("-")
@@ -110,28 +114,39 @@ const worldEchoes = (() => {
       return loading;
     }
     loading = (async () => {
-      const { data, error } = await backend
-        .from("sonora_shares")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(80);
-      if (error) return;
+      // The library may span several API pages. Do not truncate shared time
+      // to the newest eighty pledges or count an overlapping page twice.
+      const all = new Map();
+      for (let from = 0; ; from += 80) {
+        const { data: batch, error } = await backend.from("sonora_shares").select("*")
+          .order("created_at", { ascending: false }).order("id")
+          .range(from, from + 79).abortSignal(AbortSignal.timeout(10000));
+        if (error) throw error;
+        for (const s of batch) all.set(s.id, s);
+        if (batch.length < 80) break;
+      }
+      const data = [...all.values()];
+      offers = data;
+      quotaReady = true;
+      personal.sync();
       const signed = (await backend.auth.getSession()).data.session;
       if (signed && (data.length || owned || supportDialog.open)) {
-        const info = await invoke({ op: "mine" });
-        owned = info.shares[0] || null;
-        info.sent.forEach((id) => sent.add(id));
+        const info = await invoke({ op: "mine" }).catch(() => null);
+        if (info) {
+          owned = info.shares[0] || null;
+          info.sent.forEach((id) => sent.add(id));
+        }
       } else if (!signed) {
         owned = null;
         sent.clear();
       }
-      offers = data;
       if (owned?.settled) await personal.releaseShare(owned).catch(() => {});
       clearTimeout(deadlineTimer);
       const now = Date.now();
       const deadlines = [...offers, owned].filter(available).map(s => Date.parse(s.authorized_until));
       if (deadlines.length) {
         deadlineTimer = setTimeout(() => {
+          personal.sync();
           present();
           if (dialog.open) roomActions();
           if (supportDialog.open) showAccount();
@@ -141,11 +156,12 @@ const worldEchoes = (() => {
       present();
       if (currentRoom) {
         const next = offers.find((s) => s.id === currentRoom.id);
-        if (!next && !visible(owned?.id === currentRoom.id ? owned : null)) {
+        const room = next || (owned?.id === currentRoom.id ? owned : null);
+        if (!visible(room)) {
           dialog.close();
           return;
         }
-        currentRoom = next || owned;
+        currentRoom = room;
         roomActions();
       }
       if (supportDialog.open) {
@@ -153,7 +169,7 @@ const worldEchoes = (() => {
         showRooms();
       }
     })()
-      .catch(() => {})
+      .catch(() => { quotaReady = false; personal.sync(); })
       .finally(() => {
         loading = null;
         if (again) {
@@ -176,7 +192,11 @@ const worldEchoes = (() => {
     }, 45000);
   }
   function changed(event) {
-    if (event?.new?.id && event.new.stopped && event.new.id === currentRoom?.id) dialog.close();
+    if (event?.new?.id && (event.new.stopped || event.new.room_closed)) {
+      closedRooms.add(event.new.id);
+      if (event.new.id === currentRoom?.id) dialog.close();
+      present();
+    }
     if (event?.new?.share_id) {
       if (event.new.share_id === currentRoom?.id) syncRoom();
     } else refresh();
@@ -225,6 +245,7 @@ const worldEchoes = (() => {
     name.spellcheck = false;
     el(panel, "small", "", tr("cost"));
     el(panel, "small", "echoPolicy", tr("policy"));
+    el(panel, "small", "echoPolicy", tr("hostExit"));
     name.oninput = () => updated?.();
     function update() {
       const left = balance();
@@ -255,6 +276,7 @@ const worldEchoes = (() => {
       invoke({ ...plan, id, op: "create", ...credential }),
     );
     owned = response;
+    if (supportDialog.open && view !== "room") await openRoom(response, false);
     await refresh();
     return response;
   }
@@ -269,7 +291,7 @@ const worldEchoes = (() => {
     area.hidden = false;
     const s = owned;
     const status = el(document.createDocumentFragment(), "div", "echoOwned");
-    el(status, "strong", "", tr("world") + " · " + anonymous(s));
+    el(status, "strong", "", (visible(s) ? tr("world") : tr("sharedTime")) + " · " + anonymous(s));
     el(
       status,
       "small",
@@ -287,11 +309,11 @@ const worldEchoes = (() => {
       meter.setAttribute("aria-label", msg("audioRemaining"));
       el(status, "small", "", deadlineLabel(s.authorized_until));
     }
-    if (visible(s)) {
+    if (visible(s) || available(s)) {
       const tools = el(status, "div", "echoActions");
-      button(tools, "echoLink", "play", tr("world") + " · " + s.voices + "/100", () => openRoom(s, false));
+      if (visible(s)) button(tools, "echoLink", "play", tr("world") + " · " + s.voices + "/100", () => openRoom(s, false));
       button(tools, "echoLink", "", tr(available(s) ? "endShare" : "removeRoom"), async () => {
-        if (!window.confirm(tr(available(s) ? "stopAsk" : "removeAsk"))) return;
+        if (!window.confirm(tr(!visible(s) ? "stopOnlyAsk" : available(s) ? "stopAsk" : "removeAsk"))) return;
         try {
           owned = await invoke({ op: "stop", id: s.id });
           await personal.releaseShare(owned);
@@ -355,6 +377,8 @@ const worldEchoes = (() => {
     account,
     translate,
     failText,
+    quota: () => quotaReady ? tally(offers) : null,
+    quotaLabel: () => tr("sharedTime"),
     hasShare: () => !!owned,
   };
 })();

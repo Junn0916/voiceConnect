@@ -249,6 +249,14 @@ html:has(.echoRoom[open]) {
 #sonora-paper .echoWrite {
   margin-left: auto;
 }
+#sonora-paper .we-host-policy {
+  margin: 0 auto 5px;
+  max-width: 40em;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #576984;
+  text-wrap: balance;
+}
 #sonora-paper .we-signal {
   font-size: 13px;
   color: #4c6fa2;

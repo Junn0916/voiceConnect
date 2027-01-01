@@ -286,7 +286,8 @@ const privateLive = (() => {
     if (mine) syncPinAction();
     if (!active()) return;
     if (view === "lobby") {
-      orbitTop = searchPanel.offsetTop + boardStrip.offsetTop + boardStrip.offsetHeight + 4;
+      const lastControl = personalBudget.hidden ? boardStrip : personalBudget;
+      orbitTop = searchPanel.offsetTop + lastControl.offsetTop + lastControl.offsetHeight + 4;
       startTopic.style.top = underSphere() + "px";
       drawOrbit(now(), 0);
     } else {

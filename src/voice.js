@@ -19,7 +19,8 @@
   const forumConfig = __FORUM_CONFIG__;
   const connectedSite = localMode && ["http:", "https:"].includes(location.protocol) &&
     ["127.0.0.1", "localhost", "voice.lunapaper.app"].includes(location.hostname);
-  const liveRequests = connectedSite ? liveTransport(forumConfig.url, window.fetch.bind(window)) : null;
+  const echoRequests = connectedSite ? liveTransport(forumConfig.url, window.fetch.bind(window), true) : null;
+  const liveRequests = connectedSite ? liveTransport(forumConfig.url, echoRequests.request) : null;
   const backend = connectedSite ? supabase.createClient(forumConfig.url, forumConfig.publishableKey, {
     auth: { detectSessionInUrl: false },
     global: { fetch: liveRequests.request },
@@ -382,7 +383,7 @@
     // Keep the input at the same position as results change.
     const toolbarHeight = 110;
     const toolbarTop = narrow
-      ? 313 + (personalBudget.hidden ? 0 : 43)
+      ? 313 + (personalBudget.hidden ? 0 : personalBudget.offsetHeight)
       : max(18, (baseHeight - clamp(groups.length, 2, 8) * (rowH + rowGap) + rowGap - toolbarHeight) / 2);
     listStart = toolbarTop + toolbarHeight;
     const empty = $(".emptyFeed", deck);
@@ -404,7 +405,7 @@
     let n = baseHeight;
     if (view === "list")
       n = max(baseHeight, listStart + (topicSearch.active ? topicSearch.height() : listH) + 43);
-    if (view === "thread" || view === "editor") n = max(baseHeight, body.scrollHeight + (narrow ? 280 + (personalBudget.hidden ? 0 : 43) : 100));
+    if (view === "thread" || view === "editor") n = max(baseHeight, body.scrollHeight + (narrow ? 280 + personalBudget.offsetHeight : 100));
     scene.style.height = round(n) + "px";
     heroY = baseHeight * 0.473;
   }
