@@ -288,7 +288,7 @@ const privateLive = (() => {
     if (view === "lobby") {
       const lastControl = personalBudget.hidden ? boardStrip : personalBudget;
       orbitTop = searchPanel.offsetTop + lastControl.offsetTop + lastControl.offsetHeight + 4;
-      startTopic.style.top = underSphere() + "px";
+      startActions.style.top = underSphere() + "px";
       drawOrbit(now(), 0);
     } else {
       conversation.style.setProperty(
@@ -435,6 +435,17 @@ const privateLive = (() => {
     !!window.AudioWorkletNode;
   const status = el(composer, "div", "callStatus");
   status.setAttribute("role", "status");
+  const pairReady = el(conversation, "div", "pairReady");
+  pairReady.hidden = true;
+  pairReady.tabIndex = -1;
+  pairReady.setAttribute("role", "status");
+  const pairVoices = el(pairReady, "div", "pairVoices");
+  pairVoices.setAttribute("aria-hidden", "true");
+  for (const levels of [[4, 10, 20, 13, 8, 4], [4, 8, 13, 20, 10, 4]]) {
+    const wave = el(pairVoices, "span");
+    for (const height of levels) el(wave, "i").style.height = height + "px";
+  }
+  const pairHeading = el(pairReady, "strong"), pairPrompt = el(pairReady, "span");
   const controls = el(composer, "div", "callControls");
   const micKey = button(controls, "voiceControl", "mic", "", () => {
     micOff = !micOff;
@@ -452,6 +463,7 @@ const privateLive = (() => {
     if (playbackBus) playbackBus.gain.value = earOff ? 0 : 1;
     refreshControls();
   });
+  const nextMatch = button(controls, "nextMatch", "shuffle", "", () => beginRandom(selected));
   let call = null,
     callState = "",
     micOff = false,
@@ -471,10 +483,21 @@ const privateLive = (() => {
     micKey.setAttribute("aria-pressed", String(micOff));
     earKey.setAttribute("aria-pressed", String(earOff));
     micKey.hidden = earKey.hidden = !available;
+    nextMatch.hidden = !selected?.random;
+    if (!nextMatch.hidden) {
+      titleBtn(nextMatch, "shuffle", "");
+      el(nextMatch, "span", "", msg("nextMatch"));
+      setAccessible(nextMatch, msg("nextMatch"));
+    }
     connectKey.hidden = !available || (!selected?.key && !!mine);
     titleBtn(connectKey, "handset", msg(call ? "callEnd" : selected?.key ? "connectPair" : "newLive"));
     connectKey.classList.toggle("hangup", !!call);
-    status.textContent = !available ? msg("noMic") : callState ? msg(callState) : "";
+    pairReady.hidden = !available || !selected?.random || callState !== "matched";
+    if (!pairReady.hidden) {
+      pairHeading.textContent = msg("matched");
+      pairPrompt.textContent = msg("randomReady", msg("connectPair"));
+    }
+    status.textContent = !available ? msg("noMic") : pairReady.hidden && callState ? msg(callState) : "";
     note.textContent = selected?.key ? msg(cloudLobby ? "relayNote" : "roomNote") : lobbyMessage();
   }
   function localize() {
@@ -505,6 +528,7 @@ const privateLive = (() => {
   }
   function join(entry, from) {
     if (view !== "lobby" || !entry.key || !entry.subject) return;
+    joinedAt = entry.random ? now() : -10;
     clearDeparture();
     selected = entry;
     view = "room";
@@ -584,7 +608,10 @@ const privateLive = (() => {
       );
       enter(composer, 14, 480, 400);
     }
-    if (entry.key || searchActive) (connectKey.hidden ? liveBack : connectKey).focus({ preventScroll: true });
+    if (entry.random && !pairReady.hidden) {
+      pairReady.focus({ preventScroll: true });
+      if (motion()) enter(pairReady, 10, 360, 440);
+    } else if (entry.key || searchActive) (connectKey.hidden ? liveBack : connectKey).focus({ preventScroll: true });
     const ac = context();
     playbackBus = ac.createGain();
     playbackBus.connect(ac.destination);
@@ -801,6 +828,36 @@ const privateLive = (() => {
     for (const row of messages)
       if (!row.finished || row.id === activeID || row.wasPlaying) paintMessage(row);
   }
+  // Follow the actual camera so the two streams converge with the sphere
+  // as it rises into the room. No capture or simulated voice playback.
+  let joinedAt = -10;
+  function matchParticles(c, sec) {
+    if (!motion()) return;
+    const finding = view === "lobby" && seeking() && !searchActive;
+    const elapsed = sec - joinedAt;
+    if (!finding && !(view === "room" && selected?.random && elapsed < 1.12)) return;
+    const q = finding ? 0 : clamp(elapsed / 1.12);
+    const radius = rad * (1.25 + sin(sec * 2.3) * 0.075) * (1 - E(q));
+    c.save();
+    c.translate(cx, cy);
+    for (let side = 0; side < 2; side++) {
+      const phase = sec * 1.45 + side * PI + E(q) * 1.75;
+      c.fillStyle = side ? "#559fff" : "#1a62ce";
+      for (let k = 0; k < 125; k++) {
+        const u = k / 125, angle = phase - u * 1.36;
+        const r = radius + sin(22 * k + sec * 2) * (1 + 6 * u);
+        const x = cos(angle) * r;
+        const y = (0.8 * sin(angle) - 0.23 * cos(angle)) * r + cos(5 * k) * 4 * u;
+        c.globalAlpha = (1 - q) * (1 - u) * 0.87;
+        if (k === 0) {
+          c.beginPath();
+          c.arc(x, y, 3.1, 0, TAU);
+          c.fill();
+        } else c.fillRect(x, y, 1.15, 1.15);
+      }
+    }
+    c.restore();
+  }
   function needsFrame() {
     return view === "room" && !!call;
   }
@@ -817,6 +874,7 @@ const privateLive = (() => {
     leaveRoom,
     closeLobby,
     camera,
+    matchParticles,
     frame,
     side,
     needsFrame,

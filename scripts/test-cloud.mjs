@@ -172,6 +172,45 @@ try {
   assert.deepEqual(await visitor.recover(rows, cancel), rows);
   assert.equal(marker, null);
   assert.equal(recovered.length, 1);
+  owner.track("private-ticket", true);
+  await visitor.recover([], cancel);
+  assert.equal(recovered.length, 1, "an active private queue cannot be cancelled by a sibling tab");
+  owner.track();
+  await new Promise(done => setImmediate(done));
+  await owner.recover([], cancel);
+  assert.equal(recovered.length, 1, "Next must not race a recovery in its own tab");
+  await visitor.recover([], cancel);
+  assert.deepEqual(recovered.at(-1),["first-tab","private-ticket"]);
+
+  // Random pairing has no public ticket DELETE to wake the first guest.
+  const privateEvents = [], privateRequests = [];
+  const randomWaiting = {type:"waiting",entry:{key:"q",board:null,random:true}};
+  const randomPair = {type:"matched",guest:false,entry:{...randomWaiting.entry,subject:"sonora-call:x"}};
+  let randomReply = randomWaiting;
+  const privateLobby = createCloudLobby({
+    list: async () => [],
+    async action(message) { privateRequests.push(message); return randomReply; },
+  }, event => privateEvents.push(event), () => false);
+  await privateLobby.send({type:"random",board:null});
+  assert.equal(privateEvents.at(-1).type,"waiting");
+  randomReply = randomPair;
+  mock.timers.tick(2500);
+  await new Promise(done => setImmediate(done));
+  assert.equal(privateEvents.at(-1).type,"matched","receive a match while reading posts");
+  randomReply = {...randomPair,guest:true,entry:{...randomPair.entry,key:"p2",subject:"sonora-call:y"}};
+  await privateLobby.send({type:"next",key:"q",board:null});
+  assert.equal(privateEvents.at(-1).entry.key,"p2");
+  const beforeCancel = privateEvents.length;
+  randomReply = new Promise(done => { resolve = done; });
+  const switching = privateLobby.send({type:"next",key:"p2",board:null});
+  await privateLobby.send({type:"cancel"});
+  resolve(randomPair);
+  await switching;
+  mock.timers.tick(25000);
+  await new Promise(done => setImmediate(done));
+  assert.deepEqual(privateRequests.at(-1),{type:"cancel",key:"q"});
+  assert.equal(privateEvents.length,beforeCancel,"cancel during Next must not restore a match");
+  privateLobby.pause();
 
   const events = [];
   const host = createCloudLobby({

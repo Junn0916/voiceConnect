@@ -35,6 +35,40 @@ try {
     visitor = await open(),
     observer = await open();
   for (const client of [owner, visitor, observer]) assert.deepEqual(await client.list(), []);
+  // Private random waits never enter the topic list, even if another user
+  // happens to know the ticket. Skip avoids the immediately preceding peer.
+  owner.send({ type: "random", board: 1 });
+  const privateTicket = (await owner.expect("waiting")).entry;
+  assert.ok(privateTicket.random);
+  visitor.send({ type: "join", key: privateTicket.key });
+  await visitor.expect("gone");
+  visitor.send({ type: "random", board: 8 });
+  await visitor.expect("waiting");
+  observer.send({ type: "random", board: 1 });
+  const firstMatch = (await owner.expect("matched")).entry;
+  assert.equal(firstMatch.subject, (await observer.expect("matched")).entry.subject);
+  owner.send({ type: "next", key: firstMatch.key });
+  await observer.expect("gone");
+  const requeued = (await owner.expect("waiting")).entry;
+  assert.equal(requeued.board, 1);
+  observer.send({ type: "random", board: 1 });
+  const requeuedPeer = (await observer.expect("waiting")).entry;
+  const barrier = await open();
+  assert.deepEqual(await barrier.list(), []);
+  barrier.ws.close();
+  visitor.send({ type: "cancel" });
+  visitor.send({ type: "random", board: 1 });
+  const nextMatch = (await visitor.expect("matched")).entry;
+  assert.notEqual(nextMatch.key, privateTicket.key);
+  assert.ok([requeued.key, requeuedPeer.key].includes(nextMatch.key));
+  const partner = nextMatch.key === requeued.key ? owner : observer;
+  assert.equal((await partner.expect("matched")).entry.subject, nextMatch.subject);
+  visitor.send({ type: "cancel" });
+  await partner.expect("gone");
+  const bystander = partner === owner ? observer : owner;
+  bystander.send({ type: "cancel" });
+  bystander.send({ type: "random", board: 99 });
+  await bystander.expect("invalid");
   const title = "海街日记";
   const post = { type: "create", title, board: 1 };
   for (const bad of [

@@ -1202,6 +1202,7 @@
     const c = pixels(sky, w, baseHeight, Math.min(2, devicePixelRatio || 1.5));
     camera(sec, dt);
     dustLayer(c, sec);
+    privateLive.matchParticles(c, sec);
     voiceTrail(c, sec);
     relate(c, sec);
   }

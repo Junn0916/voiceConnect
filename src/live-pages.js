@@ -63,7 +63,7 @@ function liveBoardOrder(sections) {
 function liveBoardCatalog(board, offers, mine, matched) {
   const inScope = (entry) => board === null || entry.board === board;
   const waiting = offers.filter(e => e.key && e.key !== mine?.key && inScope(e));
-  if (mine?.key && !matched && inScope(mine)) waiting.unshift(mine);
+  if (mine?.key && !mine.random && !matched && inScope(mine)) waiting.unshift(mine);
   return waiting;
 }
 

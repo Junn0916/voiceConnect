@@ -6,7 +6,7 @@ const liveLeaseMs = 90000; // Same deadline as sonora_private.live_action.
 export function liveTransport(base, transport, echoRoom = false) {
   const endpoint = base + "/rest/v1/rpc/" + (echoRoom ? "sonora_echo_room" : "sonora_live");
   const close = echoRoom ? "leave" : "cancel";
-  const active = echoRoom ? ["enter", "pulse"] : ["create", "join", "pulse"];
+  const active = echoRoom ? ["enter", "pulse"] : ["create", "join", "random", "next", "pulse"];
   let prepared;
   function request(input, init) {
     if (String(input) === endpoint && init?.method === "POST" && typeof init.body === "string") {
@@ -46,10 +46,11 @@ export function waitingTab(instance, locks, storage) {
   }
   function remember(key) {
     try {
-      storage.setItem(name, JSON.stringify({ instance, key, until: Date.now() + liveLeaseMs }));
+      storage.setItem(name, JSON.stringify({ instance, key, until: Date.now() + liveLeaseMs,
+        random: current.random || undefined }));
     } catch {}
   }
-  function track(key) {
+  function track(key, random = false) {
     if (current?.key === key) {
       if (current?.locked) remember(key);
       return;
@@ -57,7 +58,7 @@ export function waitingTab(instance, locks, storage) {
     current?.release();
     current = null;
     if (!key) return;
-    const ticket = { key };
+    const ticket = { key, random };
     current = ticket;
     const end = new Promise(resolve => { ticket.release = resolve; });
     locks.request(name + "." + key, () => {
@@ -77,7 +78,11 @@ export function waitingTab(instance, locks, storage) {
         forget(key);
         return rows;
       }
-      if (!rows.some(row => row.key === key) || typeof owner !== "string") return rows;
+      if (typeof key !== "string" || typeof owner !== "string" ||
+          (marker.random !== true && !rows.some(row => row.key === key))) return rows;
+      // Returning to the lobby starts a refresh while Next is exchanging
+      // tickets. Only a different tab may recover an abandoned private ticket.
+      if (marker.random && owner === instance) return rows;
       await locks.request(name + "." + key, { ifAvailable: true }, async lock => {
         if (!lock || JSON.parse(storage.getItem(name))?.key !== key) return;
         if (await cancel(owner, key)) forget(key);
@@ -110,7 +115,7 @@ export function liveApi(client, identify, transport) {
         // If the page is still open, retry through the SDK with fresh auth.
       }
     }
-    if (type === "create" || type === "join") await identify();
+    if (type === "create" || type === "join" || type === "random") await identify();
     const result = await client.rpc("sonora_live", {
       operation: type, instance, target: key, section: board, label: title, example: sample,
     });
@@ -119,7 +124,8 @@ export function liveApi(client, identify, transport) {
       throw result.error;
     }
     if (!result.data?.entry) transport?.clear(instance);
-    if (key && result.data?.type !== "waiting") tab?.forget(key);
+    if (key && result.data?.type !== "waiting" && !(type === "pulse" && result.data?.entry?.random))
+      tab?.forget(key);
     return result.data;
   }
   async function list() {
@@ -180,7 +186,10 @@ export function createCloudLobby(api, receive, inLobby) {
   }
   function schedule() {
     clearTimeout(timer);
-    if (active) timer = setTimeout(pulse, 20000);
+    // Unlike topic invitations, private matching never emits a public DELETE.
+    // Poll only participants, slowing down again after they have met.
+    if (active) timer = setTimeout(pulse, active.entry.random
+      ? (active.type === "waiting" ? 2400 : 6000) : 20000);
   }
   function clear() {
     epoch++;
@@ -198,7 +207,8 @@ export function createCloudLobby(api, receive, inLobby) {
     const changed = active?.type !== result.type;
     active = result;
     if (result.type === "waiting") waitingUntil = Date.now() + liveLeaseMs;
-    api.track?.(result.type === "waiting" ? result.entry.key : undefined);
+    const tracked = result.type === "waiting" || result.entry.random;
+    api.track?.(tracked ? result.entry.key : undefined, !!result.entry.random);
     if (changed) retire(result.entry.key);
     schedule();
     if (changed) receive(result);
@@ -248,9 +258,19 @@ export function createCloudLobby(api, receive, inLobby) {
       await load();
       return;
     }
+    if (message.type === "next") {
+      if (!active?.entry.random || active.type !== "matched" || active.entry.key !== message.key) return;
+      // The server releases the previous room and starts the new search
+      // under the same lock. A late pulse cannot restore the old peer.
+      clear();
+    }
     const version = ++epoch;
     try {
-      const result = await api.action(message);
+      let result = await api.action(message);
+      if (message.type === "next" && result.type === "gone" && version === epoch) {
+        // Both users can press Next simultaneously. Only one can remove the room.
+        result = await api.action({ type: "random", board: message.board });
+      }
       if (version !== epoch) {
         if (result.entry) {
           retire(result.entry.key);
@@ -262,6 +282,7 @@ export function createCloudLobby(api, receive, inLobby) {
       accept(result);
       await load();
     } catch {
+      if (message.type === "next") await api.action({ type:"cancel", key:message.key }).catch(() => {});
       if (version === epoch) receive({ type: "invalid" });
     }
   }

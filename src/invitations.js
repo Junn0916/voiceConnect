@@ -27,7 +27,10 @@ let socket = null,
 let reconnect,
   leavingPage = false;
 const baseEntry = (entry) => entry.sample && catalogFor(entry.board).find((e) => e.subject === entry.sample);
+const randomScope = id => id == null ? msg("allBoards") : boardName(id);
+const seeking = () => !!(mine?.random && !matched) || ["random","next"].includes(pendingOffer?.type);
 function inviteTitle(entry) {
+  if (entry.random) return msg("randomMatch") + (entry.board == null ? "" : " · " + boardName(entry.board));
   const base = baseEntry(entry);
   return base ? topicName(base) : entry.title;
 }
@@ -41,14 +44,44 @@ function showMyLive() {
   if (board !== mine.board) selectLiveBoard(mine.board);
   if (page?.offset) movePage(livePage(catalog, w), -1);
 }
-const startTopic = button(lobby, "startTopic pill", "", "", () => {
+shapes.shuffle = "M3 6h2.3c4.8 0 6.5 12 12 12H21m-3-3 3 3-3 3M3 18h2.3c1.9 0 3.3-1.9 4.7-4.2M14 10c1.1-2.1 2.3-4 4-4h3m-3-3 3 3-3 3";
+const startActions = el(lobby, "div", "startActions");
+const randomStart = button(startActions, "randomStart pill", "shuffle", "", () => {
+  if (seeking()) cancelInvitation();
+  else beginRandom();
+});
+const quickMatch = button(actions, "quickMatch", "shuffle", "", () => beginRandom());
+actions.insertBefore(quickMatch, addLive);
+const startTopic = button(startActions, "startTopic pill", "", "", () => {
   if (mine) showMyLive();
   else newInvitation();
 });
 function syncStartTopic() {
   const empty = view === "lobby" && !searchActive && !catalog.length && offersReady && !offersFailed;
-  startTopic.hidden = !empty;
-  addLive.hidden = view !== "lobby" || !!mine || empty || (searchActive && !!$(".makeFromSearch", resultList));
+  const finding = seeking();
+  const canMatch = view === "lobby" && inviteServer && !mine && !pendingOffer && !joining;
+  startActions.hidden = !empty;
+  startTopic.hidden = !empty || finding;
+  startTopic.classList.toggle("secondary", canMatch);
+  randomStart.hidden = !empty || (!finding && !canMatch);
+  quickMatch.hidden = empty || !canMatch;
+  const text = msg("randomMatch");
+  const scope = randomScope(finding ? (mine || pendingOffer).board : board);
+  const label = text + " · " + scope;
+  quickMatch.setAttribute("aria-label", text);
+  quickMatch.title = label;
+  if (!quickMatch.hidden) {
+    titleBtn(quickMatch, "shuffle", "");
+    el(quickMatch, "span", "", text);
+  }
+  randomStart.classList.toggle("seeking", finding);
+  if (!randomStart.hidden) {
+    titleBtn(randomStart, finding ? "" : "shuffle", finding ? msg("matchingNow") : text);
+    if (finding) randomStart.append(icon("cross"));
+    randomStart.title = finding ? msg("cancelMatch") : label;
+    randomStart.setAttribute("aria-label", finding ? msg("matchingNow") + " · " + msg("cancelMatch") : text);
+  }
+  addLive.hidden = view !== "lobby" || !!mine || !!pendingOffer || empty || (searchActive && !!$(".makeFromSearch", resultList));
   if (!empty) return;
   if (mine) {
     titleBtn(startTopic, "next", msg(matched ? "joinNow" : "myLive"));
@@ -93,7 +126,8 @@ function syncPinAction() {
   pinMain.disabled = view === "editor" || (!matched && active());
 }
 function syncPin() {
-  const visible = mine && !(view === "room" && selected?.key === mine.key);
+  const current = mine || (seeking() && {random:true, board:pendingOffer.board});
+  const visible = current && !(view === "room" && selected?.key === current.key);
   root.classList.toggle("hasInvitation", !!visible);
   actions.hidden = !visible && view !== "lobby";
   syncStartTopic();
@@ -102,21 +136,21 @@ function syncPin() {
   titleBtn(addLive, "attach", msg("newLive"));
   addLive.setAttribute("aria-label", msg("newLive"));
   if (!visible) return;
-  const text = inviteTitle(mine);
-  const line = matched ? msg("joinNow") : msg("waitShort");
+  const text = inviteTitle(current);
+  const line = matched ? msg("joinNow") : current.random ? msg("matchingNow") : msg("waitShort");
   pin.classList.toggle("ready", !!matched);
   syncPinAction();
   pinMain.title = text + " · " + line;
   $("strong", pinMain).textContent = text;
   $("small", pinMain).textContent = line;
-  cancelWait.title = msg("cancelWait");
-  cancelWait.setAttribute("aria-label", msg("cancelWait"));
+  cancelWait.title = msg(current.random ? "cancelMatch" : "cancelWait");
+  cancelWait.setAttribute("aria-label", cancelWait.title);
 }
 titleBtn(cancelWait, "cross", "");
 cancelWait.addEventListener("click", () => cancelInvitation());
 pinMain.addEventListener("click", () => {
   if (matched) enterMatch(anchorCenter(pin));
-  else if (mine && !active()) open(pin, view === "thread" ? current().board : activeBoard);
+  else if (mine && !active()) open(pin, mine.random ? mine.board : view === "thread" ? current().board : activeBoard);
 });
 function sendOffer(data) {
   if (cloudLobby) {
@@ -144,7 +178,7 @@ function enterMatch(from) {
     showLobby();
   }
   if (view !== "lobby")
-    open(pin, view === "thread" ? current().board : view === "list" ? activeBoard : entry.board);
+    open(pin, entry.random ? entry.board : view === "thread" ? current().board : view === "list" ? activeBoard : entry.board);
   join(entry, from);
 }
 function offerStopped(problem) {
@@ -166,7 +200,7 @@ function offerCreated(entry) {
   pendingOffer = null;
   mine = entry;
   if (newDialog.open) newDialog.close();
-  if (view === "lobby" && searchActive) resetSearch();
+  if (view === "lobby" && searchActive && !entry.random) resetSearch();
   if (view === "lobby") page = null;
   refreshOffers();
   syncPin();
@@ -213,14 +247,36 @@ function receiveOffer({ type, entries, entry, guest }) {
     joining = pendingOffer = null;
     if (!guest) refreshOffers();
     syncPin();
-    if (guest && (view === "lobby" || (view === "room" && selected.subject === entry.sample))) {
+    const enterRandom = entry.random && view === "lobby" && !document.hidden && !root.querySelector("dialog[open]");
+    if (enterRandom || (!entry.random && guest &&
+        (view === "lobby" || (view === "room" && selected.subject === entry.sample)))) {
       enterMatch(previous?.from || anchorCenter(pin));
     } else {
       if (view === "room") refreshControls();
       if (motion()) enter(pin, -5, 0, 340);
     }
-  } else if (type === "gone") offerStopped("inviteGone");
+  } else if (type === "gone") offerStopped(mine?.random ? "randomEnded" : "inviteGone");
   else if (type === "invalid" || type === "busy") offerStopped("pairError");
+}
+function beginRandom(previous = null) {
+  if (previous) {
+    if (view !== "room" || !previous.random || previous !== matched || pendingOffer) return;
+    // Stop capture and release the old peer before initiating another match.
+    disposeConversation();
+    mine = matched = null;
+    pendingOffer = { type: "next", board: previous.board, key: previous.key };
+    showLobby();
+  } else {
+    if (view !== "lobby" || mine || joining || pendingOffer) return;
+    pendingOffer = { type: "random", board };
+  }
+  syncPin();
+  if (!sendOffer(pendingOffer)) offerStopped("pairError");
+  else {
+    if (!randomStart.hidden) randomStart.focus({ preventScroll: true });
+    else cancelWait.focus({ preventScroll: true });
+    pulse(6);
+  }
 }
 function postOffer(board, title, sample) {
   if (mine || joining || pendingOffer) return;

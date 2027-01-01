@@ -101,15 +101,83 @@
   line-height: 1.26;
   text-wrap: pretty;
 }
-#sonora-paper .startTopic {
+#sonora-paper .startActions {
   position: absolute;
   left: 50%;
   translate: -50% -50%;
   z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  gap: 10px;
+}
+#sonora-paper .startActions .pill {
   height: 44px;
-  padding: 0 21px;
-  font-size: 14px;
-  gap: 8px;
+  padding-inline: clamp(12px, 3.4cqw, 20px);
+  font-size: clamp(12px, 3.3cqw, 14px);
+  gap: 7px;
+}
+#sonora-paper .startActions svg,
+#sonora-paper .quickMatch svg {
+  width: 17px;
+  height: 17px;
+}
+#sonora-paper .startTopic.secondary,
+#sonora-paper .quickMatch {
+  color: #303948;
+  background: #ffffffed;
+  border: 1px solid #e0e5eb;
+  box-shadow: 0 2px 7px #28467306;
+}
+#sonora-paper .startTopic.secondary:hover,
+#sonora-paper .quickMatch:hover {
+  color: #235da7;
+  background: #f4f8ff;
+  border-color: #d2def1;
+}
+#sonora-paper .quickMatch {
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 24px;
+  height: 38px;
+  min-width: 38px;
+  padding-inline: 14px;
+  margin-right: 9px;
+}
+#sonora-paper .randomStart.seeking {
+  color: #215bac;
+  background: #f3f8ff;
+  border: 1px solid #d9e8fe;
+  gap: 12px;
+}
+#sonora-paper .randomStart.seeking::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #3a82ee;
+  box-shadow: 0 0 0 4px #3a82ee1f;
+}
+#sonora-paper .randomStart.seeking svg {
+  width: 15px;
+  height: 15px;
+}
+@container (max-width:880px) {
+  #sonora-paper .quickMatch {
+    padding-inline: 0;
+    margin-right: 6px;
+  }
+  #sonora-paper .quickMatch span { display: none; }
+}
+@container (max-width:405px) {
+  #sonora-paper .startActions { gap: 7px; }
+  #sonora-paper .startActions .pill {
+    white-space: normal;
+    text-wrap: balance;
+    line-height: 1.2;
+  }
 }
 #sonora-paper .liveName.myInvitation {
   border-color: #cbdcf7;
@@ -224,6 +292,68 @@
   align-items: center;
   flex-direction: column;
   pointer-events: none;
+}
+#sonora-paper .pairReady {
+  position: absolute;
+  inset: var(--conversation-top) 16px 126px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-wrap: balance;
+  gap: 7px;
+  outline: none;
+  color: #677387;
+  font: 400 14px/1.45 var(--type);
+}
+#sonora-paper .pairReady strong {
+  font-weight: 570;
+  font-size: clamp(21px, 3cqw, 26px);
+  letter-spacing: -0.045em;
+  color: #171b22;
+}
+#sonora-paper .pairVoices {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+#sonora-paper .pairVoices span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 1px solid #a5c9fa70;
+  background: linear-gradient(140deg, #f3f9ff, #d8eaffb3);
+  color: #286bcb;
+  box-shadow: 0 5px 17px #417cda0d;
+  --origin: -34px;
+}
+#sonora-paper .pairVoices span + span {
+  margin-left: -8px;
+  background: linear-gradient(135deg, #e5efffb0, #f6f7ff);
+  color: #5874cf;
+  --origin: 34px;
+}
+#sonora-paper .pairVoices i {
+  width: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #sonora-paper .pairVoices span {
+    animation: sonora-pair-arrive .72s .36s cubic-bezier(.2,.88,.25,1.2) both;
+  }
+}
+@keyframes sonora-pair-arrive {
+  from { translate: var(--origin) 0; opacity: 0; }
+  to { translate: 0 0; opacity: 1; }
+}
+@media (max-height:575px) {
+  #sonora-paper .pairVoices { display: none; }
 }
 #sonora-paper .roomTitle {
   position: absolute;
@@ -374,6 +504,22 @@
 }
 #sonora-paper .callControls .connectKey:hover {
   background: #303842;
+}
+#sonora-paper .callControls .nextMatch {
+  padding-inline: 15px;
+  color: #2f64ac;
+  background: #f0f6ff;
+}
+#sonora-paper .callControls .nextMatch:hover {
+  background: #e4efff;
+}
+@container (max-width:480px) {
+  #sonora-paper .callControls .nextMatch { padding-inline: 9px; }
+  #sonora-paper .callControls .nextMatch span { display: none; }
+  #sonora-paper:lang(zh) .callControls .nextMatch span { display: inline; }
+}
+@container (max-width:342px) {
+  #sonora-paper:lang(zh) .callControls .nextMatch span { display: none; }
 }
 #sonora-paper .callControls .hangup {
   background: #d83d46;

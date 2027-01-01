@@ -1,6 +1,6 @@
 // A public invitation and a private call have different keys. Only the matched
 // pair receive the call key. Leaving the page removes the invitation.
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { WebSocket } from "ws";
 
 export function createInvitations(send, boardCount) {
@@ -9,7 +9,7 @@ export function createInvitations(send, boardCount) {
     rooms = new Set();
   function list(client) {
     const entries = [];
-    for (const owner of pending.values()) if (owner !== client) entries.unshift(owner.offer);
+    for (const owner of pending.values()) if (owner !== client && !owner.offer.random) entries.unshift(owner.offer);
     send(client, { type: "offers", entries });
   }
   function broadcast() {
@@ -18,13 +18,16 @@ export function createInvitations(send, boardCount) {
   function clear(client) {
     if (client.offer) {
       pending.delete(client.offer.key);
+      const visible = !client.offer.random;
       client.offer = null;
-      broadcast();
+      client.skip = null;
+      if (visible) broadcast();
     }
     if (client.partner) {
       const peer = client.partner;
       rooms.delete(client.room);
       client.partner = peer.partner = client.room = peer.room = null;
+      client.matched = peer.matched = null;
       send(peer, { type: "gone" });
     }
   }
@@ -37,19 +40,43 @@ export function createInvitations(send, boardCount) {
     owner.offer = null;
     client.partner = owner;
     owner.partner = client;
-    const subject = "b" + offer.board + "-p" + randomUUID();
+    const subject = "b" + (offer.board ?? 0) + "-p" + randomUUID();
     rooms.add(subject);
     owner.room = client.room = subject;
     const entry = { ...offer, subject };
+    client.matched = owner.matched = entry;
+    owner.skip = null;
     send(client, { type: "matched", entry, guest: true });
     send(owner, { type: "matched", entry, guest: false });
-    broadcast();
+    if (!entry.random) broadcast();
+  }
+  function randomMatch(client, board, skip) {
+    if (board !== null && (!Number.isInteger(board) || board < 0 || board >= boardCount))
+      return send(client, { type: "invalid" });
+    const choices = [...pending.values()].filter(other =>
+      other.offer.random && other.offer.board === board && other !== skip && other.skip !== client);
+    if (choices.length) return match(client, choices[randomInt(choices.length)]);
+    client.skip = skip;
+    client.offer = { key: randomUUID(), board, title: "Live", random: true };
+    pending.set(client.offer.key, client);
+    send(client, { type: "waiting", entry: client.offer });
   }
   function handle(client, message) {
     const { type, key, board, title, sample } = message;
     if (type === "cancel") return clear(client);
+    if (type === "next") {
+      if (!client.matched?.random || !client.partner || client.matched.key !== key)
+        return send(client, {type:"gone"});
+      const previous = client.partner, scope = client.matched.board;
+      clear(client);
+      return randomMatch(client, scope, previous);
+    }
     if (client.partner || client.offer) return send(client, { type: "busy" });
-    if (type === "join") return match(client, pending.get(key));
+    if (type === "random") return randomMatch(client, board ?? null, null);
+    if (type === "join") {
+      const owner = pending.get(key);
+      return match(client, owner?.offer.random ? null : owner);
+    }
     if (
       type !== "create" ||
       !Number.isInteger(board) ||
