@@ -93,6 +93,12 @@ await api.action({ type: "cancel", key: "ticket" });
 assert.equal(lobbyCalls[0].instance, lobbyCalls[1].instance);
 assert.equal(lobbyCalls[0].target, "ticket");
 assert.ok(!("host" in lobbyCalls[0]) && !("guest" in lobbyCalls[0]));
+await api.action({type:"random",board:1,language:"ja"});
+assert.equal(lobbyCalls.at(-1).label,"ja");
+await api.action({type:"random",board:null});
+assert.equal(lobbyCalls.at(-1).label,null);
+await api.action({type:"create",board:1,title:"Movie",language:"ja"});
+assert.equal(lobbyCalls.at(-1).label,"Movie");
 
 const received = [];
 const sent = [];
@@ -211,6 +217,19 @@ try {
   assert.deepEqual(privateRequests.at(-1),{type:"cancel",key:"q"});
   assert.equal(privateEvents.length,beforeCancel,"cancel during Next must not restore a match");
   privateLobby.pause();
+  const retryRequests = [];
+  const retry = createCloudLobby({
+    async action(message) {
+      retryRequests.push(message);
+      if (message.type === "next" || message.type === "cancel") return {type:"gone"};
+      return {...randomPair,entry:{...randomPair.entry,language:"ja"}};
+    },
+  }, () => {}, () => false);
+  await retry.send({type:"random",board:null,language:"ja"});
+  await retry.send({type:"next",key:"q",board:null,language:"ja"});
+  assert.deepEqual(retryRequests.at(-1),{type:"random",board:null,language:"ja"});
+  await retry.send({type:"cancel"});
+  retry.pause();
 
   const events = [];
   const host = createCloudLobby({

@@ -30,7 +30,8 @@ const baseEntry = (entry) => entry.sample && catalogFor(entry.board).find((e) =>
 const randomScope = id => id == null ? msg("allBoards") : boardName(id);
 const seeking = () => !!(mine?.random && !matched) || ["random","next"].includes(pendingOffer?.type);
 function inviteTitle(entry) {
-  if (entry.random) return msg("randomMatch") + (entry.board == null ? "" : " · " + boardName(entry.board));
+  if (entry.random) return [msg("randomMatch"), entry.language && chatName(entry.language),
+    entry.board != null && boardName(entry.board)].filter(Boolean).join(" · ");
   const base = baseEntry(entry);
   return base ? topicName(base) : entry.title;
 }
@@ -46,12 +47,15 @@ function showMyLive() {
 }
 shapes.shuffle = "M3 6h2.3c4.8 0 6.5 12 12 12H21m-3-3 3 3-3 3M3 18h2.3c1.9 0 3.3-1.9 4.7-4.2M14 10c1.1-2.1 2.3-4 4-4h3m-3-3 3 3-3 3";
 const startActions = el(lobby, "div", "startActions");
-const randomStart = button(startActions, "randomStart pill", "shuffle", "", () => {
+const matchOptions = el(startActions, "div", "matchOptions");
+const randomStart = button(matchOptions, "randomStart pill", "shuffle", "", () => {
   if (seeking()) cancelInvitation();
   else beginRandom();
 });
-const quickMatch = button(actions, "quickMatch", "shuffle", "", () => beginRandom());
-actions.insertBefore(quickMatch, addLive);
+const quickOptions = el(actions, "div", "matchOptions compactMatch");
+const quickMatch = button(quickOptions, "quickMatch", "shuffle", "", () => beginRandom());
+actions.insertBefore(quickOptions, addLive);
+__CHAT_LANGUAGE__
 const startTopic = button(startActions, "startTopic pill", "", "", () => {
   if (mine) showMyLive();
   else newInvitation();
@@ -65,9 +69,12 @@ function syncStartTopic() {
   startTopic.classList.toggle("secondary", canMatch);
   randomStart.hidden = !empty || (!finding && !canMatch);
   quickMatch.hidden = empty || !canMatch;
+  matchOptions.hidden = randomStart.hidden;
+  quickOptions.hidden = quickMatch.hidden;
+  syncChatChoice(finding);
   const text = msg("randomMatch");
   const scope = randomScope(finding ? (mine || pendingOffer).board : board);
-  const label = text + " · " + scope;
+  const label = text + " · " + scope + " · " + chatName(chatLanguage);
   quickMatch.setAttribute("aria-label", text);
   quickMatch.title = label;
   if (!quickMatch.hidden) {
@@ -76,10 +83,12 @@ function syncStartTopic() {
   }
   randomStart.classList.toggle("seeking", finding);
   if (!randomStart.hidden) {
-    titleBtn(randomStart, finding ? "" : "shuffle", finding ? msg("matchingNow") : text);
+    const chosen = finding && (mine || pendingOffer).language;
+    const waiting = msg("matchingNow") + (chosen ? " · " + chatName(chosen) : "");
+    titleBtn(randomStart, finding ? "" : "shuffle", finding ? waiting : text);
     if (finding) randomStart.append(icon("cross"));
     randomStart.title = finding ? msg("cancelMatch") : label;
-    randomStart.setAttribute("aria-label", finding ? msg("matchingNow") + " · " + msg("cancelMatch") : text);
+    randomStart.setAttribute("aria-label", finding ? waiting + " · " + msg("cancelMatch") : text);
   }
   addLive.hidden = view !== "lobby" || !!mine || !!pendingOffer || empty || (searchActive && !!$(".makeFromSearch", resultList));
   if (!empty) return;
@@ -126,7 +135,7 @@ function syncPinAction() {
   pinMain.disabled = view === "editor" || (!matched && active());
 }
 function syncPin() {
-  const current = mine || (seeking() && {random:true, board:pendingOffer.board});
+  const current = mine || (seeking() && {random:true, board:pendingOffer.board, language:pendingOffer.language});
   const visible = current && !(view === "room" && selected?.key === current.key);
   root.classList.toggle("hasInvitation", !!visible);
   actions.hidden = !visible && view !== "lobby";
@@ -264,11 +273,11 @@ function beginRandom(previous = null) {
     // Stop capture and release the old peer before initiating another match.
     disposeConversation();
     mine = matched = null;
-    pendingOffer = { type: "next", board: previous.board, key: previous.key };
+    pendingOffer = { type: "next", board: previous.board, key: previous.key, language: previous.language ?? null };
     showLobby();
   } else {
     if (view !== "lobby" || mine || joining || pendingOffer) return;
-    pendingOffer = { type: "random", board };
+    pendingOffer = { type: "random", board, language: chatLanguage };
   }
   syncPin();
   if (!sendOffer(pendingOffer)) offerStopped("pairError");

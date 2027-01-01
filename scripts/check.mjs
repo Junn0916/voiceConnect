@@ -57,6 +57,9 @@ assert.ok(js.includes('landing.addEventListener("click", () => privateLive.open(
 assert.match(html, /class="liveHeading tabs"[^>]*>\s*<span class="liveCurrent"[^\n]*Live<\/span>\s*<button[^>]*class="toPosts /);
 assert.match(html, /class="liveLink [^\n]*Live<\/button>\s*<span class="postTab"/);
 assert.ok(js.includes("syncPersonalBudget()"));
+assert.ok(html.includes('class="support chatLanguageDialog"'));
+assert.ok(js.includes(read("src","match-language.js")));
+assert.ok(!js.includes("__CHAT_LANGUAGE__"));
 assert.ok(!js.includes("127.0.0.1:49867/personal"));
 assert.ok(html.includes('href="https://x.com/Junn0321" target="_blank" rel="noopener noreferrer"'));
 assert.ok(!/\$200|data-shared-credit|apiCredit|playDemo|previewZero|apiSandbox|\.demoControl|demoInstructions|Tweak\(/i.test(html));

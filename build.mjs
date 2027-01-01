@@ -83,6 +83,7 @@ function layout(inBrowser) {
     )
     .replace("__LIVE_SEARCH_UI__", () => load("src", "live-search-ui.js"))
     .replace("__INVITATIONS__", () => load("src", "invitations.js"))
+    .replace("__CHAT_LANGUAGE__", () => load("src", "match-language.js"))
     .replace("__NAVIGATION__", () => load("src", "navigation.js"))
     .replace("__ECHOES__", () => load("src","echoes.js"))
     .replace("__ECHO_GLOBE__", () => "/* " + load("assets","world-atlas-LICENSE") + " */\n" + load("src","echo-globe.js"))

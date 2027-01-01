@@ -103,7 +103,7 @@ export function liveApi(client, identify, transport) {
   try {
     if (globalThis.navigator?.locks) tab = waitingTab(instance, navigator.locks, localStorage);
   } catch {}
-  async function action({ type, board, title, sample, key }) {
+  async function action({ type, board, title, sample, key, language }) {
     if (type === "cancel" && transport) {
       try {
         const response = await transport.cancel(instance, key);
@@ -117,7 +117,8 @@ export function liveApi(client, identify, transport) {
     }
     if (type === "create" || type === "join" || type === "random") await identify();
     const result = await client.rpc("sonora_live", {
-      operation: type, instance, target: key, section: board, label: title, example: sample,
+      operation: type, instance, target: key, section: board,
+      label: type === "random" ? language ?? null : title, example: sample,
     });
     if (result.error) {
       if (type !== "pulse") transport?.clear(instance);
@@ -269,7 +270,7 @@ export function createCloudLobby(api, receive, inLobby) {
       let result = await api.action(message);
       if (message.type === "next" && result.type === "gone" && version === epoch) {
         // Both users can press Next simultaneously. Only one can remove the room.
-        result = await api.action({ type: "random", board: message.board });
+        result = await api.action({ type: "random", board: message.board, language: message.language });
       }
       if (version !== epoch) {
         if (result.entry) {

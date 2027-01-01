@@ -41,6 +41,19 @@ try {
   assert.equal(publicOffer.type,"waiting");
   await db.exec("reset role");
   await db.exec(migration("20270101042546_sonora_random_matching"));
+  // Upgrade with an old unrestricted ticket and a normal public topic in flight.
+  await db.exec("set role authenticated");
+  const oldTicket = await act(f,"random");
+  await db.exec("reset role");
+  await db.exec(migration("20270101044051_sonora_random_language"));
+  await db.exec("set role authenticated");
+  const specific = await act(b,"random",null,null,"ja");
+  assert.equal(specific.type,"waiting");
+  const oldPeer = await act(c,"random");
+  assert.equal(oldPeer.entry.key,oldTicket.entry.key);
+  assert.equal(oldPeer.entry.language,null);
+  await cancel(f,oldTicket);
+  await cancel(b,specific);
   await db.exec("set role anon");
   await assert.rejects(act(b,"random"), /permission denied/);
   await db.exec("set role authenticated");
@@ -69,7 +82,7 @@ try {
   assert.equal(host.guest,false);
   assert.equal(host.entry.subject,peer.entry.subject);
   assert.match(peer.entry.subject,/^sonora-call:/);
-  assert.deepEqual(Object.keys(peer.entry).sort(),["board","key","random","subject","title"]);
+  assert.deepEqual(Object.keys(peer.entry).sort(),["board","key","language","random","subject","title"]);
   assert.equal((await act({...c,tab:e.tab},"next",1,peer.entry.key)).type,"gone");
   assert.equal((await act({...e,tab:uuid()},"next",1,peer.entry.key)).type,"gone");
   assert.equal((await poll(e,peer)).type,"matched");
@@ -103,6 +116,36 @@ try {
   assert.equal(fresh.type,"waiting");
   assert.notEqual(fresh.entry.key,other.entry.key);
   await cancel(b,fresh);
+  const random = (actor,code,board=1) => act(actor,"random",board,null,code);
+  for (const invalid of ["", "zh-CN","ja-JP","JA","other","ja,ko"]) {
+    assert.equal((await random(a, invalid)).type,"invalid");
+  }
+  const japanese = await random(a,"ja"), korean = await random(b,"ko");
+  const any = await random(c,null), globalJapanese = await random(d,"ja",null);
+  for (const ticket of [japanese,korean,any,globalJapanese]) assert.equal(ticket.type,"waiting");
+  assert.equal(await count("public.sonora_offers"),0);
+  const jpPeer = await random(e,"ja");
+  assert.equal(jpPeer.entry.key,japanese.entry.key);
+  assert.equal((await poll(a,japanese)).entry.language,"ja");
+  const changed = await act(e,"next",null,jpPeer.entry.key,"ko");
+  assert.equal(changed.type,"waiting");
+  assert.equal(changed.entry.language,"ja");
+  assert.equal(changed.entry.board,1);
+  const newPeer = await random(f,"ja");
+  assert.equal(newPeer.entry.key,changed.entry.key);
+  assert.equal(newPeer.entry.language,"ja");
+  await cancel(e,newPeer);
+  await cancel(b,korean);
+  await cancel(c,any);
+  await cancel(d,globalJapanese);
+  const languages = JSON.parse(readFileSync(new URL("../src/languages.json",import.meta.url)));
+  for (const code of Object.keys(languages)) {
+    const request = await random(a,code,null);
+    assert.equal(request.entry.language,code);
+    assert.equal((await random(b,code,null)).entry.key,request.entry.key);
+    await cancel(a,request);
+  }
+  console.log("Verified all conversation languages, unrestricted tickets, exact language and board scopes, and Next.");
   await db.exec("reset role");
   assert.equal(await count("sonora_private.calls"),0);
   console.log("Verified private random pools, exclusions, Next, tab ownership, expiry and topic compatibility.");

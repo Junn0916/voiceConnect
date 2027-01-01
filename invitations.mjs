@@ -3,7 +3,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { WebSocket } from "ws";
 
-export function createInvitations(send, boardCount) {
+export function createInvitations(send, boardCount, chatLanguages) {
   const clients = new Set(),
     pending = new Map(),
     rooms = new Set();
@@ -50,14 +50,16 @@ export function createInvitations(send, boardCount) {
     send(owner, { type: "matched", entry, guest: false });
     if (!entry.random) broadcast();
   }
-  function randomMatch(client, board, skip) {
+  function randomMatch(client, board, skip, language) {
+    if (language !== null && !chatLanguages.has(language)) return send(client, { type: "invalid" });
     if (board !== null && (!Number.isInteger(board) || board < 0 || board >= boardCount))
       return send(client, { type: "invalid" });
     const choices = [...pending.values()].filter(other =>
-      other.offer.random && other.offer.board === board && other !== skip && other.skip !== client);
+      other.offer.random && other.offer.board === board && other.offer.language === language &&
+      other !== skip && other.skip !== client);
     if (choices.length) return match(client, choices[randomInt(choices.length)]);
     client.skip = skip;
-    client.offer = { key: randomUUID(), board, title: "Live", random: true };
+    client.offer = { key: randomUUID(), board, title: "Live", random: true, language };
     pending.set(client.offer.key, client);
     send(client, { type: "waiting", entry: client.offer });
   }
@@ -67,12 +69,12 @@ export function createInvitations(send, boardCount) {
     if (type === "next") {
       if (!client.matched?.random || !client.partner || client.matched.key !== key)
         return send(client, {type:"gone"});
-      const previous = client.partner, scope = client.matched.board;
+      const previous = client.partner, scope = client.matched.board, language = client.matched.language;
       clear(client);
-      return randomMatch(client, scope, previous);
+      return randomMatch(client, scope, previous, language);
     }
     if (client.partner || client.offer) return send(client, { type: "busy" });
-    if (type === "random") return randomMatch(client, board ?? null, null);
+    if (type === "random") return randomMatch(client, board ?? null, null, message.language ?? null);
     if (type === "join") {
       const owner = pending.get(key);
       return match(client, owner?.offer.random ? null : owner);

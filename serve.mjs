@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { WebSocketServer, WebSocket } from "ws";
 
 const sections = JSON.parse(readFileSync(new URL("./src/sections.json", import.meta.url), "utf8"));
+const chatLanguages = new Set(Object.keys(JSON.parse(readFileSync(new URL("./src/languages.json", import.meta.url), "utf8"))));
 const sampleRoom = new RegExp("^b(?:" + sections.map((_, id) => id).join("|") + ")-[0-9]{1,4}$");
 export function createVoiceServer(indexFile = new URL("./index.html", import.meta.url)) {
   const queue = new Map();
@@ -45,7 +46,7 @@ export function createVoiceServer(indexFile = new URL("./index.html", import.met
   const send = (c, message) => {
     if (c?.readyState === WebSocket.OPEN) c.send(JSON.stringify(message));
   };
-  const invitations = createInvitations(send, sections.length);
+  const invitations = createInvitations(send, sections.length, chatLanguages);
   function choose(pair, mode) {
     if (pair.mode) return;
     pair.mode = mode;

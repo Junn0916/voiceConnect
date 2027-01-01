@@ -144,7 +144,96 @@
   height: 38px;
   min-width: 38px;
   padding-inline: 14px;
+}
+#sonora-paper .matchOptions {
+  display: inline-flex;
+  align-items: stretch;
+  border-radius: 26px;
+  min-width: 0;
+}
+#sonora-paper .matchOptions .randomStart:not(.seeking) {
+  border-radius: 24px 0 0 24px;
+  padding-right: 14px;
+}
+#sonora-paper .matchOptions .chooseChatLanguage {
+  position: relative;
+  border-radius: 0 24px 24px 0;
+  background: #191a1c;
+  color: #eef2f8;
+  padding: 0 15px 0 13px;
+  font-size: 12.5px;
+  font-weight: 480;
+  gap: 6px;
+  min-width: 44px;
+}
+#sonora-paper .chooseChatLanguage::before {
+  position: absolute;
+  left: 0;
+  height: 16px;
+  width: 1px;
+  content: "";
+  background: #ffffff3d;
+}
+#sonora-paper .chooseChatLanguage:hover {
+  background: #323740;
+}
+#sonora-paper .chooseChatLanguage > svg {
+  width: 12px;
+  height: 12px;
+  opacity: 0.83;
+}
+#sonora-paper .chatShort { display: none; }
+#sonora-paper .chatShort svg {
+  width: 16px;
+  height: 16px;
+}
+#sonora-paper .chooseChatLanguage.hasLanguage {
+  color: #b6d6ff;
+}
+#sonora-paper .compactMatch {
   margin-right: 9px;
+}
+#sonora-paper .compactMatch .quickMatch {
+  border-radius: 22px 0 0 22px;
+  border-right: 0;
+  padding-right: 11px;
+}
+#sonora-paper .compactMatch .chooseChatLanguage {
+  background: #fff;
+  color: #5a6577;
+  border: 1px solid #e0e5eb;
+  border-left: none;
+  padding-inline: 10px 12px;
+  font-size: 12px;
+}
+#sonora-paper .compactMatch .chooseChatLanguage::before { background: #e2e7ee; }
+#sonora-paper .compactMatch .chooseChatLanguage:is(:hover,.hasLanguage) {
+  color: #245ea8;
+  background: #f5f9ff;
+}
+#sonora-paper .support.chatLanguageDialog {
+  width: 420px;
+  max-height: min(90dvh, 650px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 25px 19px 19px;
+}
+#sonora-paper .chatLanguageDialog h2 {
+  margin: 0 32px 6px 9px;
+  font-weight: 580;
+  font-size: 20px;
+}
+#sonora-paper .chatLanguageDialog .chatHint {
+  margin: 0 9px 15px;
+  color: #6e7783;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+#sonora-paper .chatChoices .languageOption {
+  padding-inline: clamp(8px,2cqw,13px);
+}
+#sonora-paper .chatChoices .languageOption:first-child .nativeName {
+  grid-row: 1 / 3;
 }
 #sonora-paper .randomStart.seeking {
   color: #215bac;
@@ -164,12 +253,28 @@
   width: 15px;
   height: 15px;
 }
-@container (max-width:880px) {
-  #sonora-paper .quickMatch {
-    padding-inline: 0;
+@container (max-width:1080px) {
+  #sonora-paper .compactMatch {
     margin-right: 6px;
   }
+  #sonora-paper .compactMatch .quickMatch { padding-inline: 3px 0; }
   #sonora-paper .quickMatch span { display: none; }
+  #sonora-paper .compactMatch .chooseChatLanguage {
+    padding-inline: 8px 10px;
+    gap: 4px;
+  }
+  #sonora-paper .compactMatch .chatLabel { display: none; }
+  #sonora-paper .compactMatch .chatShort { display: flex; }
+}
+@container (max-width:520px) {
+  #sonora-paper .startActions .chooseChatLanguage {
+    font-size: 12px;
+    padding-inline: 9px 11px;
+    gap: 4px;
+  }
+  #sonora-paper .startActions .matchOptions .randomStart:not(.seeking) { padding-right: 10px; }
+  #sonora-paper .startActions .useCode .chatLabel { display: none; }
+  #sonora-paper .startActions .useCode .chatShort { display: flex; }
 }
 @container (max-width:405px) {
   #sonora-paper .startActions { gap: 7px; }
@@ -178,6 +283,12 @@
     text-wrap: balance;
     line-height: 1.2;
   }
+}
+@container (max-width:360px) {
+  #sonora-paper .startActions .chatLabel { display: none; }
+  #sonora-paper .startActions .chatShort { display: flex; }
+  #sonora-paper .startActions .matchOptions .randomStart:not(.seeking) { padding-inline: 11px 8px; }
+  #sonora-paper .compactMatch .chooseChatLanguage > svg { display: none; }
 }
 #sonora-paper .liveName.myInvitation {
   border-color: #cbdcf7;

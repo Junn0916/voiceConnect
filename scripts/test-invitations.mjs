@@ -69,6 +69,23 @@ try {
   bystander.send({ type: "cancel" });
   bystander.send({ type: "random", board: 99 });
   await bystander.expect("invalid");
+  owner.send({ type:"random", board:1, language:"ja-JP" });
+  await owner.expect("invalid");
+  owner.send({ type:"random", board:1, language:"ja" });
+  const japanese = (await owner.expect("waiting")).entry;
+  visitor.send({ type:"random", board:1, language:"ko" });
+  await visitor.expect("waiting");
+  observer.send({ type:"random", board:1, language:"ja" });
+  assert.equal((await owner.expect("matched")).entry.language, "ja");
+  assert.equal((await observer.expect("matched")).entry.key, japanese.key);
+  observer.send({ type:"next", key:japanese.key, language:"ko" });
+  assert.equal((await observer.expect("waiting")).entry.language,"ja");
+  await owner.expect("gone");
+  for (const client of [visitor, observer]) {
+    client.send({ type:"cancel" });
+    client.send({ type:"random", language:"unsupported" });
+    await client.expect("invalid");
+  }
   const title = "海街日记";
   const post = { type: "create", title, board: 1 };
   for (const bad of [
