@@ -49,11 +49,17 @@ export function createQuotaFlame(canvas, reduced) {
     ctx.setTransform(3, 0, 0, 3, 0, 0);
     ctx.clearRect(0, 0, 64, 68);
     const base = 51 + 4 * power;
-    const glow = ctx.createRadialGradient(32, base-7, 0, 32, base-7, width*1.85);
+    // Keep the light falloff inside the canvas even at the peak of the burst.
+    const halo = Math.min(30, width * 1.85);
+    ctx.save();
+    ctx.translate(32, base - 10);
+    ctx.scale(1, Math.min(1, (77 - base) / halo));
+    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, halo);
     glow.addColorStop(0, "rgba(66,151,255,0.32)");
     glow.addColorStop(1, "rgba(67,147,255,0)");
     ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, 64, 68);
+    ctx.fillRect(-halo, -halo, 2 * halo, 2 * halo);
+    ctx.restore();
     ctx.font = "6px ui-monospace, monospace";
     for (let i = 0; i < count; i++) {
       const p = motes[i];
@@ -67,7 +73,8 @@ export function createQuotaFlame(canvas, reduced) {
         p.branch * width * (0.98 * sin(PI * 0.74 * u) + 0.15*sin(u*10+t*4));
       const y = base - height * f + sin(a) * radius * 0.34 - (p.spark ? flare * u * 11 : 0);
       const size = p.size * (1 - u * 0.38);
-      ctx.globalAlpha = (0.48 + 0.44 * (1-u)) * (p.spark ? 0.74 : 1);
+      const feather = Math.max(0, Math.min(1, y / 7, (31 - Math.abs(x - 32)) / 6));
+      ctx.globalAlpha = feather * (0.48 + 0.44 * (1-u)) * (p.spark ? 0.74 : 1);
       ctx.fillStyle = colors[Math.min(5, p.tone + (u>0.6 ? 1 : 0) + (p.radial<0.38 ? 2 : 0))];
       if (p.digit && (p.spark || p.radial > 0.75)) ctx.fillText(i%2 ? "1" : "0", x, y);
       else ctx.fillRect(x, y, size, size * (p.spark ? 1.65 + 2.1 * flare : 1.08));
@@ -79,7 +86,7 @@ export function createQuotaFlame(canvas, reduced) {
         if (u < 0) continue;
         const x = 32 + u * 87 * cos(p.angle) * p.radial;
         const y = base - (105 + p.speed * 86) * u + 195 * u * u;
-        ctx.globalAlpha = Math.max(0, 1-u*1.42);
+        ctx.globalAlpha = Math.max(0, Math.min(1-u*1.42, y/7, (31 - Math.abs(x-32))/6));
         ctx.fillStyle = colors[p.tone];
         ctx.fillRect(x, y, p.size, 2.4 * p.size);
       }
